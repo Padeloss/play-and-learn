@@ -1,0 +1,8 @@
+{
+  "app": "Play and Learn",
+  "ls": "playandlearn",
+  "themeAttr": "theme",
+  "hooks": { "avatar": "", "fab": "", "title": ".logo" },
+  "webDir": "frontend/public/koina",
+  "blocks": ["frontend/src/koinaSig.js"]
+}

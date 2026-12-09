@@ -1,0 +1,34 @@
+/* Γέφυρα: τα χρώματα του gamer.css παίρνουν τιμές από το θέμα του koina (data-theme).
+   Το koina/koina.css ορίζει --bg, --ink, --accent, --btn κ.λπ. ανά θέμα· εδώ τα μετατρέπουμε
+   στα ονόματα που χρησιμοποιεί η εφαρμογή. Φορτώνεται μετά το gamer.css. */
+:root {
+  --panel: var(--solid);
+  --panel-2: color-mix(in srgb, var(--solid) 90%, var(--ink) 10%);
+  --text: var(--ink);
+  --text-soft: var(--muted);
+  --cyan: var(--accent);
+  --violet: var(--c2);
+  --pink: var(--c3);
+  --green: var(--ok);
+  --red: #fb7185;
+  --yellow: #fbbf24;
+  --card-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+/* Ανοιχτά θέματα */
+:root:is([data-theme="aura"], [data-theme="sea"], [data-theme="olive"], [data-theme="peach"]) {
+  --red: #c81e3a;
+  --yellow: #b45309;
+  --card-shadow: 0 6px 22px rgba(30, 40, 50, 0.12);
+}
+:root:is([data-theme="aura"], [data-theme="sea"], [data-theme="olive"], [data-theme="peach"]) .logo,
+:root:is([data-theme="aura"], [data-theme="sea"], [data-theme="olive"], [data-theme="peach"]) .question {
+  text-shadow: none;
+}
+.sig-slot { position: relative; height: 22px; }
+.sig-slot .sig-wrap { max-width: none; }
+.sig-slot .sig { top: 0; }
+.install-help p { margin: 0 0 8px; }
+.theme-panel .themes { margin: 8px 0; }
+.theme-panel .chip { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.theme-panel .chip[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 40%, transparent); font-weight: 800; }
+.theme-panel .chip i { background: var(--accent); }

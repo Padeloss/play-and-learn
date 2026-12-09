@@ -3,6 +3,7 @@ import "../index.css";
 import { playSound, setVolume } from "../sounds";
 import AdminPage from "./AdminPage";
 import ReportButton from "./ReportButton";
+import SIG_HTML from "../koinaSig";
 
 // Τρόποι παιχνιδιού ("mode"):
 //   easy | medium | hard  -> ερωτήσεις μιας δυσκολίας (μαθήματα χωρίς κεφάλαια)
@@ -375,6 +376,15 @@ function App() {
   const [volume, setVolumeState] = useState(() => readStorage(VOLUME_KEY, 0.8));
   const [bookmarkHelp, setBookmarkHelp] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  // Θέματα (koina) και εγκατάσταση στο κινητό (PWA)
+  const [themePanel, setThemePanel] = useState(false);
+  const [theme, setThemeState] = useState(() => (window.Koina ? window.Koina.theme.get() : "neon"));
+  const [fxOn, setFxOn] = useState(() => (window.Koina ? window.Koina.theme.fxOn() : true));
+  const [installEvt, setInstallEvt] = useState(null);
+  const [installHelp, setInstallHelp] = useState(false);
+  const [isApp, setIsApp] = useState(
+    () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
+  );
   // «Τα σκορ μου»: έρχονται από τον διακομιστή (ίδια σε κάθε συσκευή του παίκτη)
   const [myScores, setMyScores] = useState(null);
   const [myScoresLoading, setMyScoresLoading] = useState(false);
@@ -546,6 +556,48 @@ function App() {
       writeStorage(PROGRESS_KEY, u);
       return u;
     });
+  }
+
+  useEffect(() => {
+    const onPrompt = (e) => {
+      e.preventDefault();
+      setInstallEvt(e);
+    };
+    const onInstalled = () => {
+      setIsApp(true);
+      setInstallEvt(null);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  async function installApp() {
+    if (installEvt) {
+      installEvt.prompt();
+      try {
+        await installEvt.userChoice;
+      } catch {
+        /* δεν πειράζει */
+      }
+      setInstallEvt(null);
+    } else {
+      setInstallHelp(!installHelp);
+    }
+  }
+
+  function pickTheme(key) {
+    if (!window.Koina) return;
+    setThemeState(window.Koina.theme.set(key));
+  }
+
+  function toggleFx() {
+    if (!window.Koina) return;
+    window.Koina.theme.setFx(!fxOn);
+    setFxOn(!fxOn);
   }
 
   // Σελιδοδείκτης: οι browsers δεν επιτρέπουν σε μια σελίδα να βάλει μόνη της σελιδοδείκτη,
@@ -987,6 +1039,7 @@ function App() {
   function page(children) {
     return (
       <div className="page">
+        <div className="sig-slot" dangerouslySetInnerHTML={{ __html: SIG_HTML }} />
         {header}
         <main>{children}</main>
         {dialog}
@@ -1752,6 +1805,11 @@ function App() {
           <button className="primary" onClick={() => go({ screen: "scores" })}>
             🏆 Τα σκορ μου
           </button>
+          {!isApp && (
+            <button className="primary" aria-expanded={installHelp} onClick={installApp}>
+              <Icon>📲</Icon> Βάλ’ την στο κινητό σαν εφαρμογή
+            </button>
+          )}
           <button
             className="secondary"
             aria-expanded={bookmarkHelp}
@@ -1759,7 +1817,52 @@ function App() {
           >
             ⭐ Βάλε σελιδοδείκτη
           </button>
+          <button className="secondary" aria-expanded={themePanel} onClick={() => setThemePanel(!themePanel)}>
+            <Icon>🎨</Icon> Θέμα
+          </button>
         </div>
+        {installHelp && !isApp && (
+          <div className="bookmark-help install-help">
+            {/iPhone|iPad/.test(navigator.userAgent) ? (
+              <p>
+                📱 Στο iPhone/iPad (Safari): πάτα <b>Κοινοποίηση</b> (το κουτάκι με το βελάκι) και μετά{" "}
+                <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.
+              </p>
+            ) : /Android/i.test(navigator.userAgent) ? (
+              <p>
+                📱 Στο κινητό (Chrome): πάτα τις <b>⋮</b> πάνω δεξιά και μετά <b>«Εγκατάσταση εφαρμογής»</b> (ή
+                «Προσθήκη στην αρχική οθόνη»).
+              </p>
+            ) : (
+              <p>
+                💻 Στον υπολογιστή (Chrome ή Edge): πάτα το εικονίδιο εγκατάστασης δεξιά στη διεύθυνση, ή τα{" "}
+                <b>⋮</b> και μετά <b>«Εγκατάσταση»</b>.
+              </p>
+            )}
+            <p>
+              <small className="muted">
+                Αν η συσκευή σου δεν επιτρέπει εγκαταστάσεις, δεν πειράζει: το σελιδοδείκτη δουλεύει όπως πάντα.
+              </small>
+            </p>
+          </div>
+        )}
+        {themePanel && (
+          <div className="bookmark-help theme-panel">
+            <div className="themes" role="group" aria-label="Θέμα">
+              {window.Koina &&
+                window.Koina.theme.list("el").map((t) => (
+                  <button key={t.key} className="chip" aria-pressed={theme === t.key} onClick={() => pickTheme(t.key)}>
+                    <Icon>{t.icon}</Icon> {t.name}
+                  </button>
+                ))}
+            </div>
+            {window.Koina && window.Koina.theme.hasFx(theme) && (
+              <label>
+                <input type="checkbox" checked={fxOn} onChange={toggleFx} /> Κινούμενα εφέ (χιόνι, άνθη, φύλλα)
+              </label>
+            )}
+          </div>
+        )}
         {bookmarkHelp && (
           <div className="bookmark-help">
             {/Android/i.test(navigator.userAgent) ? (

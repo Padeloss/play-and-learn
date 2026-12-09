@@ -1,0 +1,164 @@
+/* Koina — κοινά θέματα και υπογραφή για όλες τις εφαρμογές του Padelis.
+   ΜΗΝ το αλλάζεις μέσα σε μια εφαρμογή: άλλαξέ το στο repo «koina» και τρέξε tools/sync.mjs.
+   Το sync αντικαθιστά: data-theme → το χαρακτηριστικό της εφαρμογής,  /  / .logo → τα στοιχεία της εφαρμογής
+   (κανόνες με στοιχείο που η εφαρμογή δεν έχει αφαιρούνται). */
+/* ===== υπογραφή «created by» (το SVG μπαίνει στο HTML από το sync, μπλοκ koina:sig) ===== */
+.sig-wrap{max-width:var(--koina-sig-width,520px); margin:0 auto; height:0; position:relative}
+.sig{position:absolute; left:0; top:7px; line-height:0; opacity:.65; pointer-events:none; z-index:1}
+/* ===== ✨ Νεόν (προεπιλογή χρωμάτων) ===== */
+:root,:root[data-theme="neon"]{
+  --bg:#050912; --surface:rgba(255,255,255,.045); --solid:#0B1222; --ink:#EAF2FF; --muted:#94A3BF; --line:rgba(140,175,255,.16);
+  --accent:#3EE6FF; --accent-ink:#03111A; --soft:rgba(62,230,255,.12);
+  --warn:#FF9466; --warn-soft:rgba(255,148,102,.14); --ok:#4BF0A8; --ok-soft:rgba(75,240,168,.13);
+  --c1:#3EE6FF; --c2:#7B8CFF; --c3:#D07BFF; --c4:#FFC46B; --c5:#4BF0A8; --c6:#FF7BAC;
+  --btn:linear-gradient(135deg,#3EE6FF 0%,#6FA8FF 55%,#9B8CFF 100%);
+  --hero-bg:linear-gradient(135deg,#0A3C5C 0%,#1E2A7A 55%,#4A1F7E 100%);
+  --meter:linear-gradient(90deg,#3EE6FF,#9B8CFF,#D07BFF);
+  --glow:0 0 0 1px rgba(62,230,255,.22), 0 10px 40px rgba(62,230,255,.16);
+  --grid:rgba(120,170,255,.05);
+  --radius:18px; --font:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; --font-x:"Space Grotesk", var(--font);
+  color-scheme:dark;
+}
+:root:is(:not([data-theme]),[data-theme="neon"]) body{background:
+    radial-gradient(900px 620px at 8% -8%, rgba(62,230,255,.20), transparent 62%),
+    radial-gradient(820px 620px at 100% 6%, rgba(208,123,255,.17), transparent 62%),
+    radial-gradient(900px 700px at 50% 112%, rgba(123,140,255,.17), transparent 62%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/34px 34px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/34px 34px,
+    var(--bg);
+  background-attachment:fixed}
+:root[data-theme="winter"]{
+  --bg:#06140D; --surface:rgba(255,246,230,.05); --solid:#0B1F15; --ink:#FFF7EC; --muted:#BFCDBD; --line:rgba(255,214,150,.18);
+  --accent:#FF5A64; --accent-ink:#200307; --soft:rgba(255,90,100,.14);
+  --ok:#5BE08A; --ok-soft:rgba(91,224,138,.14);
+  /* ήρεμη παλέτα: κόκκινο, πράσινο, χρυσό, κρέμ */
+  --c1:#FF5A64; --c2:#3DD68C; --c3:#FFD166; --c4:#E8343F; --c5:#7FD8A6; --c6:#F4E3B5;
+  --btn:linear-gradient(135deg,#FF5A64 0%,#E8343F 55%,#B3202C 100%);
+  --hero-bg:linear-gradient(135deg,#7A0F1C 0%,#2B3A12 55%,#0E5132 100%);
+  --meter:linear-gradient(90deg,#FF5A64,#FFD166,#3DD68C);
+  --glow:0 0 0 1px rgba(255,209,102,.25), 0 10px 40px rgba(255,90,100,.18);
+  --grid:rgba(255,214,150,.03);
+}
+:root[data-theme="winter"] body{
+  background:
+    radial-gradient(900px 620px at 8% -8%, rgba(255,90,100,.20), transparent 62%),
+    radial-gradient(820px 620px at 100% 6%, rgba(61,214,140,.16), transparent 62%),
+    radial-gradient(900px 700px at 50% 112%, rgba(255,209,102,.12), transparent 62%),
+    var(--bg);
+  background-attachment:fixed}
+/* χιονονιφάδες ❄ (φτιάχνονται από την εφαρμογή): διακοσμητικές, δεν πιάνουν κλικ */
+#snow{position:fixed; inset:0; pointer-events:none; z-index:2; overflow:hidden}
+#snow i{position:absolute; top:-30px; font-style:normal; color:#fff; opacity:.55; text-shadow:0 0 6px rgba(255,255,255,.6); animation:flake linear infinite; will-change:transform}
+@keyframes flake{from{transform:translate3d(0,-30px,0) rotate(0)} to{transform:translate3d(var(--dx,20px),110vh,0) rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ #snow i{animation:none; top:var(--y,40%)} }
+/* φωτάκια στην κορυφή */
+:root[data-theme="winter"] body::before{content:""; position:fixed; top:0; left:0; right:0; height:8px; z-index:3; pointer-events:none;
+  background:radial-gradient(circle at 8px 4px,#FF5A64 3px,transparent 4px) 0 0/34px 8px, radial-gradient(circle at 25px 4px,#FFD166 3px,transparent 4px) 0 0/34px 8px;
+  filter:drop-shadow(0 0 4px rgba(255,209,102,.7)); animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){ :root[data-theme="winter"] body::before{animation:none} }
+:root[data-theme="winter"] .logo::after{content:" 🎄"}
+/* ===== v21: ίδια θέματα με το OikoBox ===== */
+:root[data-theme="spring"]{
+  --bg:#0E1A15; --surface:rgba(235,255,240,.05); --ink:#F4FFF6; --muted:#B9D2C0; --line:rgba(190,240,200,.18);
+  --accent:#FF7EB6; --accent-ink:#2A0516; --soft:rgba(255,126,182,.14); --hero:#12261C; --hero-ink:#F4FFF6;
+  --warn:#FFC36B; --warn-soft:color-mix(in srgb,#FFC36B 15%,transparent); --ok:#6FE39A; --ok-soft:color-mix(in srgb,#6FE39A 15%,transparent);
+  --c1:#FF7EB6; --c2:#7BE495; --c3:#FFD86B; --c4:#C9A8FF; --c5:#7BE495; --c6:#FF7EB6;
+  --btn:linear-gradient(135deg,#FF8FC0 0%,#F0609F 55%,#C73C7B 100%); --hero-bg:linear-gradient(135deg,#8E2E5B 0%,#2E5A33 55%,#1F7A4D 100%); --meter:linear-gradient(90deg,#FF7EB6,#FFD86B,#7BE495); --glow:0 0 0 1px rgba(255,216,107,.25), 0 10px 40px rgba(255,126,182,.18);
+  --solid:#12261C; --grid:rgba(190,240,200,.03); --font-x:"Space Grotesk", var(--font); color-scheme:dark;
+}
+:root[data-theme="spring"] body::before{content:""; position:fixed; top:0; left:0; right:0; height:8px; z-index:3; pointer-events:none;
+  background:radial-gradient(circle at 8px 4px,#FF7EB6 3px,transparent 4px) 0 0/34px 8px, radial-gradient(circle at 25px 4px,#FFD86B 3px,transparent 4px) 0 0/34px 8px;
+  filter:drop-shadow(0 0 4px rgba(255,216,107,.8)); animation:twinkle 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){ :root[data-theme="spring"] body::before{animation:none} }
+:root[data-theme="spring"] .logo::after{content:" 🌸"}
+:root[data-theme="spring"] #snow i{color:#FFB3D3; opacity:.55; text-shadow:0 0 6px rgba(255,126,182,.5)}
+:root[data-theme="summer"]{
+  --bg:#06192B; --surface:rgba(235,248,255,.05); --ink:#F2FBFF; --muted:#A9C8D6; --line:rgba(140,220,255,.2);
+  --accent:#FFB62E; --accent-ink:#2A1700; --soft:rgba(255,182,46,.15); --hero:#0A2740; --hero-ink:#F2FBFF;
+  --warn:#FF9A5C; --warn-soft:color-mix(in srgb,#FF9A5C 15%,transparent); --ok:#3EE0B5; --ok-soft:color-mix(in srgb,#3EE0B5 15%,transparent);
+  --c1:#FFB62E; --c2:#19D3C5; --c3:#FF8A3D; --c4:#FF5C8A; --c5:#19D3C5; --c6:#FFD84A;
+  --btn:linear-gradient(135deg,#FFC94A 0%,#FFA11E 55%,#E57A00 100%); --hero-bg:linear-gradient(135deg,#0B6E8A 0%,#0F9AA0 50%,#E0861F 100%); --meter:linear-gradient(90deg,#19D3C5,#FFD84A,#FF8A3D); --glow:0 0 0 1px rgba(255,182,46,.28), 0 10px 40px rgba(25,211,197,.18);
+  --solid:#0A2740; --grid:rgba(140,220,255,.03); --font-x:"Space Grotesk", var(--font); color-scheme:dark;
+}
+:root[data-theme="summer"] body::before{content:""; position:fixed; top:0; left:0; right:0; height:8px; z-index:3; pointer-events:none;
+  background:radial-gradient(circle at 8px 4px,#FF5C8A 3px,transparent 4px) 0 0/34px 8px, radial-gradient(circle at 25px 4px,#19D3C5 3px,transparent 4px) 0 0/34px 8px;
+  filter:drop-shadow(0 0 4px rgba(255,216,74,.9)); animation:twinkle 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){ :root[data-theme="summer"] body::before{animation:none} }
+:root[data-theme="summer"] .logo::after{content:" ☀️"}
+:root[data-theme="summer"] #snow i{color:#BDEFFF; opacity:.45; text-shadow:0 0 6px rgba(160,235,255,.7)}
+:root[data-theme="autumn"]{
+  --bg:#1A0F08; --surface:rgba(255,240,225,.05); --ink:#FFF4E8; --muted:#D2BBA6; --line:rgba(255,180,110,.2);
+  --accent:#FF8A2B; --accent-ink:#2A1000; --soft:rgba(255,138,43,.15); --hero:#26140A; --hero-ink:#FFF4E8;
+  --warn:#FFC247; --warn-soft:color-mix(in srgb,#FFC247 15%,transparent); --ok:#9BD65A; --ok-soft:color-mix(in srgb,#9BD65A 15%,transparent);
+  --c1:#FF7A1A; --c2:#9BD65A; --c3:#FFC247; --c4:#D9503A; --c5:#9BD65A; --c6:#FFC247;
+  --btn:linear-gradient(135deg,#FF9A45 0%,#F2701A 55%,#B84A0A 100%); --hero-bg:linear-gradient(135deg,#8A2E0E 0%,#5A3A12 55%,#6B6A1C 100%); --meter:linear-gradient(90deg,#D9503A,#FFC247,#9BD65A); --glow:0 0 0 1px rgba(255,194,71,.25), 0 10px 40px rgba(255,122,26,.2);
+  --solid:#26140A; --grid:rgba(255,180,110,.03); --font-x:"Space Grotesk", var(--font); color-scheme:dark;
+}
+:root[data-theme="autumn"] body::before{content:""; position:fixed; top:0; left:0; right:0; height:8px; z-index:3; pointer-events:none;
+  background:radial-gradient(circle at 8px 4px,#FF7A1A 3px,transparent 4px) 0 0/34px 8px, radial-gradient(circle at 25px 4px,#FFC247 3px,transparent 4px) 0 0/34px 8px;
+  filter:drop-shadow(0 0 4px rgba(255,194,71,.8)); animation:twinkle 3.2s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){ :root[data-theme="autumn"] body::before{animation:none} }
+:root[data-theme="autumn"] .logo::after{content:" 🍂"}
+:root[data-theme="autumn"] #snow i{color:#FFB070; opacity:.6; text-shadow:0 0 6px rgba(255,138,43,.45)}
+/* φυσαλίδες του Καλοκαιριού ανεβαίνουν αντί να πέφτουν */
+#snow i.up{top:auto; bottom:-30px; animation-name:bubble}
+@keyframes bubble{from{transform:translate3d(0,0,0) scale(.8)} to{transform:translate3d(var(--dx,20px),-110vh,0) scale(1.15)}}
+@media (prefers-reduced-motion: reduce){ #snow i.up{top:var(--y,40%); bottom:auto} }
+:root[data-theme="aura"]{
+  --bg:#EDF0FA; --surface:rgba(255,255,255,.62); --solid:#FFFFFF; --ink:#121933; --muted:#5A6384; --line:rgba(90,100,170,.16);
+  --accent:#5856EE; --accent-ink:#FFFFFF; --soft:rgba(88,86,238,.10); --warn:#C2410C; --ok:#0F8A5F;
+  --c1:#5856EE; --c2:#0891B2; --c3:#A93FD6; --c4:#687092; --c5:#0891B2; --c6:#A93FD6;
+  --btn:linear-gradient(135deg,#5856EE 0%,#7C4DEB 55%,#9B3FD6 100%); --hero-bg:linear-gradient(135deg,#4F46E5,#0E7490); --meter:linear-gradient(90deg,#5856EE,#0891B2,#A93FD6);
+  --glow:0 6px 22px rgba(30,40,50,.10); --grid:rgba(88,86,238,.05); color-scheme:light;
+}
+:root[data-theme="aura"] body{background:var(--bg)}
+:root[data-theme="aura"] body{background:
+    radial-gradient(900px 620px at 8% -8%, rgba(88,86,238,.18), transparent 62%),
+    radial-gradient(820px 620px at 100% 6%, rgba(169,63,214,.14), transparent 62%),
+    radial-gradient(900px 700px at 50% 112%, rgba(8,145,178,.14), transparent 62%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/34px 34px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/34px 34px, var(--bg); background-attachment:fixed}
+:root[data-theme="sea"]{
+  --bg:#EEF3F4; --surface:#FFFFFF; --solid:#FFFFFF; --ink:#0F1E24; --muted:#4F5F66; --line:#DCE5E7;
+  --accent:#0E6B78; --accent-ink:#FFFFFF; --soft:#DFEFF1; --warn:#9A4208; --ok:#1D6B3A;
+  --c1:#0E6B78; --c2:#3F5BD6; --c3:#8A4FD8; --c4:#7A6A5A; --c5:#2C8FA0; --c6:#6C8BE8;
+  --btn:linear-gradient(135deg,#0E6B78,#0E6B78); --hero-bg:linear-gradient(135deg,#0E6B78,#0A4A55); --meter:linear-gradient(90deg,#0E6B78,#3F5BD6,#8A4FD8);
+  --glow:0 6px 22px rgba(30,40,50,.10); --grid:transparent; color-scheme:light;
+}
+:root[data-theme="sea"] body{background:var(--bg)}
+:root[data-theme="olive"]{
+  --bg:#F2F2EA; --surface:#FFFFFF; --solid:#FFFFFF; --ink:#1D2116; --muted:#555C48; --line:#E1E3D5;
+  --accent:#4C6A25; --accent-ink:#FFFFFF; --soft:#E8EFD9; --warn:#93410C; --ok:#3E6B1D;
+  --c1:#4C6A25; --c2:#2C6E8F; --c3:#9A5A1E; --c4:#6B6B5A; --c5:#7A9A4A; --c6:#5C9AB5;
+  --btn:linear-gradient(135deg,#4C6A25,#4C6A25); --hero-bg:linear-gradient(135deg,#2F3F1A,#4C6A25); --meter:linear-gradient(90deg,#4C6A25,#2C6E8F,#9A5A1E);
+  --glow:0 6px 22px rgba(30,40,50,.10); --grid:transparent; color-scheme:light;
+}
+:root[data-theme="olive"] body{background:var(--bg)}
+:root[data-theme="peach"]{
+  --bg:#FCF3EE; --surface:#FFFFFF; --solid:#FFFFFF; --ink:#2B1912; --muted:#6A564D; --line:#F0E0D7;
+  --accent:#B0432A; --accent-ink:#FFFFFF; --soft:#FAE3D9; --warn:#8E3A0B; --ok:#2E6B45;
+  --c1:#B0432A; --c2:#2F6C8C; --c3:#8A4A8F; --c4:#7C6555; --c5:#D2765F; --c6:#5C93B0;
+  --btn:linear-gradient(135deg,#B0432A,#B0432A); --hero-bg:linear-gradient(135deg,#B0432A,#7E2A18); --meter:linear-gradient(90deg,#B0432A,#2F6C8C,#8A4A8F);
+  --glow:0 6px 22px rgba(30,40,50,.10); --grid:transparent; color-scheme:light;
+}
+:root[data-theme="peach"] body{background:var(--bg)}
+:root[data-theme="night"]{
+  --bg:#0E1418; --surface:#172027; --solid:#172027; --ink:#E7EEF1; --muted:#9BABB4; --line:#24313A;
+  --accent:#5CC9D6; --accent-ink:#0B1A1F; --soft:#173238; --warn:#F2A766; --ok:#7FD39A;
+  --c1:#5CC9D6; --c2:#8FA8FF; --c3:#C9A0FF; --c4:#B8A898; --c5:#7FD39A; --c6:#F2A766;
+  --btn:linear-gradient(135deg,#5CC9D6,#5CC9D6); --hero-bg:linear-gradient(135deg,#173238,#0E2A30); --meter:linear-gradient(90deg,#5CC9D6,#8FA8FF,#C9A0FF);
+  --glow:0 10px 30px rgba(0,0,0,.35); --grid:transparent; color-scheme:dark;
+}
+:root[data-theme="night"] body{background:var(--bg)}
+/* χρώμα φόντου σελίδας για τις εποχές */
+:root:is([data-theme="spring"],[data-theme="summer"],[data-theme="autumn"]) body{
+  background:
+    radial-gradient(900px 620px at 8% -8%, color-mix(in srgb, var(--c1) 22%, transparent), transparent 62%),
+    radial-gradient(820px 620px at 100% 6%, color-mix(in srgb, var(--c3) 18%, transparent), transparent 62%),
+    radial-gradient(900px 700px at 50% 112%, color-mix(in srgb, var(--c2) 18%, transparent), transparent 62%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/34px 34px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/34px 34px, var(--bg);
+  background-attachment:fixed}
+:root:is([data-theme="spring"],[data-theme="summer"],[data-theme="autumn"]){background:var(--bg)}
+.themes{display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+.themes .chip{min-height:44px}
+.themes .chip i{width:14px; height:14px; border-radius:7px; display:inline-block; border:1px solid rgba(128,128,128,.5)}
