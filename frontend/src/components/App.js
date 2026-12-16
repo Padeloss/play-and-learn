@@ -4,6 +4,7 @@ import { playSound, setVolume } from "../sounds";
 import AdminPage from "./AdminPage";
 import ReportButton from "./ReportButton";
 import SIG_HTML from "../koinaSig";
+import { canSpeak, speak, stopSpeaking } from "../speech";
 
 // Τρόποι παιχνιδιού ("mode"):
 //   easy | medium | hard  -> ερωτήσεις μιας δυσκολίας (μαθήματα χωρίς κεφάλαια)
@@ -62,6 +63,12 @@ const PROGRESS_KEY = "playandlearn-progress"; // καλύτερο ποσοστό
 const MISTAKES_KEY = "playandlearn-mistakes"; // «Τα λάθη μου»: ερωτήσεις που χάθηκαν, ανά μάθημα
 const VOLUME_KEY = "playandlearn-volume";
 const MAX_MISTAKES = 200; // ανά μάθημα
+const TEXT_KEY = "playandlearn-textsize";
+const TEXT_SIZES = [
+  { percent: 100, label: "Κανονικά γράμματα" },
+  { percent: 118, label: "Μεγάλα γράμματα" },
+  { percent: 136, label: "Πολύ μεγάλα γράμματα" },
+];
 const PINS_KEY = "playandlearn-pins"; // οι κωδικοί των ονομάτων που έχει αυτή η συσκευή
 const PICKS_KEY = "playandlearn-picks"; // επιλεγμένα κεφάλαια ανά μάθημα (για το διαγώνισμα)
 
@@ -374,6 +381,13 @@ function App() {
   const [progress, setProgress] = useState(() => readStorage(PROGRESS_KEY, {}));
   const [mistakeBank, setMistakeBank] = useState(() => readStorage(MISTAKES_KEY, {}));
   const [volume, setVolumeState] = useState(() => readStorage(VOLUME_KEY, 0.8));
+  // Μέγεθος γραμμάτων και ανάγνωση φωναχτά
+  const [textSize, setTextSize] = useState(() => {
+    const n = readStorage(TEXT_KEY, 0);
+    return TEXT_SIZES[n] ? n : 0;
+  });
+  const [reading, setReading] = useState(false);
+  const [noVoice, setNoVoice] = useState(false);
   const [bookmarkHelp, setBookmarkHelp] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   // Θέματα (koina) και εγκατάσταση στο κινητό (PWA)
@@ -426,6 +440,8 @@ function App() {
 
   const questionStart = useRef(0);
   const lastTick = useRef(0);
+  const pausedAt = useRef(0); // ο χρόνος σταματά όσο διαβάζεται η ερώτηση την πρώτη φορά
+  const readOnce = useRef(false);
   const questionHeading = useRef(null);
   const nextButton = useRef(null);
 
@@ -509,6 +525,11 @@ function App() {
     writeStorage(VOLUME_KEY, volume);
     setVolume(volume);
   }, [volume]);
+
+  useEffect(() => {
+    writeStorage(TEXT_KEY, textSize);
+    document.documentElement.style.fontSize = `${TEXT_SIZES[textSize].percent}%`;
+  }, [textSize]);
 
   // «Τα σκορ μου»: φόρτωσε από τον διακομιστή όταν ανοίγει η οθόνη
   const scoresPlayer = route.screen === "scores" ? name.trim() : "";
@@ -825,9 +846,42 @@ function App() {
 
   const questions = quizReady ? quiz.questions : [];
 
+  // Νέα ερώτηση ή έξοδος από το κουίζ: σταματά η φωνή
+  useEffect(() => {
+    readOnce.current = false;
+    return () => stopSpeaking();
+  }, [quiz, current, playKey, finished]);
+
+  function toggleReading() {
+    if (reading) {
+      stopSpeaking();
+      return;
+    }
+    const q = questions[current];
+    const pause =
+      !readOnce.current && picked === null && Number.isFinite(limitSeconds);
+    const started = speak(
+      [q.question, ...q.choices.map((c, i) => `${i + 1}. ${c.text}`)],
+      volume,
+      () => {
+        setReading(false);
+        if (pausedAt.current) {
+          questionStart.current += Date.now() - pausedAt.current;
+          pausedAt.current = 0;
+        }
+      }
+    );
+    setNoVoice(!started);
+    if (!started) return;
+    setReading(true);
+    readOnce.current = true;
+    if (pause) pausedAt.current = Date.now();
+  }
+
   const answer = useCallback(
     (index) => {
       if (picked !== null || !questions[current]) return;
+      stopSpeaking(); // συνεχίζει και ο χρόνος, πριν υπολογιστούν οι πόντοι
       setPicked(index);
       const q = questions[current];
       const isCorrect = index >= 0 && q.choices[index].correct;
@@ -882,6 +936,7 @@ function App() {
   useEffect(() => {
     if (!quizReady || finished || picked !== null || !Number.isFinite(limitSeconds)) return;
     const id = setInterval(() => {
+      if (pausedAt.current) return;
       const elapsed = (Date.now() - questionStart.current) / 1000;
       const left = Math.max(0, limitSeconds - elapsed);
       setTimeLeft(left);
@@ -1015,15 +1070,28 @@ function App() {
       <button className="logo" onClick={goHome}>
         <Icon>🎮</Icon> Play and Learn
       </button>
+      <span className="top-actions">
+      <button
+        className="icon-btn text-size-btn"
+        onClick={() => setTextSize((textSize + 1) % TEXT_SIZES.length)}
+        aria-label={`Μέγεθος γραμμάτων: ${TEXT_SIZES[textSize].label}. Πάτα για αλλαγή.`}
+        title={TEXT_SIZES[textSize].label}
+      >
+        Α{"+".repeat(textSize) || "α"}
+      </button>
       <button
         className="icon-btn"
-        onClick={() => setSoundOn(!soundOn)}
+        onClick={() => {
+          if (soundOn) stopSpeaking();
+          setSoundOn(!soundOn);
+        }}
         aria-pressed={soundOn}
         aria-label="Ήχος"
         title={soundOn ? "Σίγαση ήχου" : "Ενεργοποίηση ήχου"}
       >
         <Icon>{soundOn ? "🔊" : "🔇"}</Icon>
       </button>
+      </span>
     </header>
   );
 
@@ -1471,6 +1539,18 @@ function App() {
         <h1 className="question" key={current} ref={questionHeading} tabIndex={-1}>
           {q.question}
         </h1>
+        {canSpeak && (
+          <div className="read-row">
+            <button className="secondary" onClick={toggleReading} aria-pressed={reading}>
+              <Icon>{reading ? "⏹️" : "🗣️"}</Icon> {reading ? "Σταμάτα" : "Άκουσέ το"}
+            </button>
+            {noVoice && (
+              <p className="muted" role="status">
+                Αυτή η συσκευή δεν έχει ελληνική φωνή.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="choices">
           {q.choices.map((c, i) => {

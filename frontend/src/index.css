@@ -941,3 +941,34 @@ h1 {
 .scores-table td:nth-child(3) {
   white-space: nowrap;
 }
+
+/* Μέγεθος γραμμάτων και «Άκουσέ το» */
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+.text-size-btn {
+  font-weight: 800;
+  color: inherit;
+}
+.read-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+/* Με μεγάλα γράμματα να μη βγαίνει τίποτα έξω από την οθόνη */
+.top .logo {
+  font-size: min(1.3rem, 5.4vw);
+}
+input[type="text"],
+input:not([type]),
+.home-actions button {
+  max-width: 100%;
+  min-width: 0;
+}
+.volume-row {
+  flex-wrap: wrap;
+}
