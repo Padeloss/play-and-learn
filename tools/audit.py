@@ -4,6 +4,7 @@ out=[]
 for f in sorted(glob.glob('**/*.json',recursive=True)):
     if f.endswith(('meta.json','grades.json')): continue
     qs=json.load(open(f,encoding='utf8'))
+    if not isinstance(qs,list): continue  # π.χ. μαθήματα ακρόασης
     for i,q in enumerate(qs):
         ch=[re.sub(r'^\d+\.\s*','',c) for c in q['choices']]
         a=int(q['answer'])-1; r=ch[a]
