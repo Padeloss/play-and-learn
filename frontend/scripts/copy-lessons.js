@@ -5,6 +5,7 @@
 //   grades.json                          -> οι τάξεις, η σειρά των μαθημάτων και το θέμα ήχων ("sound": "kids" | "metal" | "arcade")
 //   <Τάξη>/<Μάθημα>/meta.json            -> { "grade": "...", "chapters": [ { "id": "01", "title": "..." } ] }
 //   <Τάξη>/<Μάθημα>/chapters/<id>.json   -> ερωτήσεις ενός κεφαλαίου (αν το μάθημα έχει κεφάλαια)
+//   <Τάξη>/<Μάθημα>/audio/<id>.json      -> περίληψη κεφαλαίου για ακρόαση (προαιρετικό)
 //   <Τάξη>/<Μάθημα>/easy.json, medium.json, hard.json
 //                                        -> ερωτήσεις ανά δυσκολία (για μαθήματα χωρίς κεφάλαια)
 //
@@ -60,6 +61,19 @@ function checkQuestions(list, file) {
   return list;
 }
 
+// Έλεγχος μαθήματος ακρόασης: { "sections": [{ "title", "text" }], "remember": ["..."] }
+function checkAudio(lesson, file) {
+  const text = (v) => typeof v === "string" && v.trim() !== "";
+  const ok =
+    Array.isArray(lesson.sections) &&
+    lesson.sections.length > 0 &&
+    lesson.sections.every((x) => text(x.title) && text(x.text)) &&
+    Array.isArray(lesson.remember) &&
+    lesson.remember.every(text);
+  if (!ok) fail(`${path.relative(src, file)}: λάθος μορφή μαθήματος ακρόασης`);
+  return lesson;
+}
+
 function stableKey(...parts) {
   return crypto.createHash("sha1").update(parts.map(nfc).join("|")).digest("hex").slice(0, 8);
 }
@@ -106,12 +120,21 @@ const index = grades.map((g) => {
         if (!fs.existsSync(file)) continue; // κεφάλαιο χωρίς ερωτήσεις ακόμα
         const questions = checkQuestions(readJson(file), file);
         fs.writeFileSync(path.join(out, "chapters", `${ch.id}.json`), JSON.stringify(questions));
+        // Μάθημα με ακρόαση (προαιρετικό): audio/<id>.json
+        const audioFile = path.join(subjDir, "audio", `${ch.id}.json`);
+        const hasAudio = fs.existsSync(audioFile);
+        if (hasAudio) {
+          const lesson = checkAudio(readJson(audioFile), audioFile);
+          fs.mkdirSync(path.join(out, "audio"), { recursive: true });
+          fs.writeFileSync(path.join(out, "audio", `${ch.id}.json`), JSON.stringify(lesson));
+        }
         chapters.push({
           id: ch.id,
           num: ch.num || String(ch.id).replace(/^0+/, ""),
           title: nfc(ch.title),
           unit: ch.unit ? nfc(ch.unit) : undefined,
           count: questions.length,
+          audio: hasAudio || undefined,
           sos: questions.filter((q) => q.sos === true).length || undefined, // ερωτήσεις που έχουν πέσει σε εξετάσεις
         });
         totalQuestions += questions.length;

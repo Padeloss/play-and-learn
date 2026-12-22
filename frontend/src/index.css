@@ -972,3 +972,73 @@ input:not([type]),
 .volume-row {
   flex-wrap: wrap;
 }
+
+/* «Άκου το μάθημα» */
+.chapter-row {
+  display: flex;
+  gap: 6px;
+}
+.chapter-row .chapter {
+  flex: 1;
+  min-width: 0;
+}
+.listen-btn {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+}
+.player {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  padding: 10px;
+  margin-bottom: 16px;
+}
+.player-main,
+.player-rates {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.player-rates {
+  margin-top: 8px;
+}
+.lesson {
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+.lesson h2 {
+  font-size: 1.2rem;
+  margin: 20px 0 6px;
+}
+.lesson p {
+  margin: 0;
+}
+.line {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.line.active {
+  background: #fde047;
+  color: #111827;
+  text-shadow: none;
+}
+.remember {
+  margin-top: 20px;
+  padding: 4px 16px 12px;
+}
+.player-rates .chip {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 2px solid var(--line, #cbd5e1);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.player-rates .chip[aria-pressed="true"] {
+  border-color: var(--cyan, #4338ca);
+  font-weight: 700;
+}

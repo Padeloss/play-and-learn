@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import "../index.css";
 import { playSound, setVolume } from "../sounds";
+import LessonPage from "./LessonPage";
 import AdminPage from "./AdminPage";
 import ReportButton from "./ReportButton";
 import SIG_HTML from "../koinaSig";
@@ -17,6 +18,7 @@ import { canSpeak, speak, stopSpeaking } from "../speech";
 //   #/m/<κλειδί>                οθόνη μαθήματος
 //   #/m/<κλειδί>/play/<τρόπος>  κουίζ (π.χ. #/m/e535dba8/play/c07)
 //   #/m/<κλειδί>/board/<τρόπος> κατάταξη
+//   #/m/<κλειδί>/listen/c<id>   άκου το μάθημα (περίληψη κεφαλαίου)
 //   #/admin                     κρυφή σελίδα διαχείρισης της κατάταξης
 const LEVELS = {
   easy: { label: "Εύκολο", emoji: "🟢" },
@@ -266,7 +268,7 @@ function parseHash(hash) {
   if (parts[0] === "scores") return { screen: "scores" };
   if (parts[0] !== "m" || !parts[1]) return { screen: "home" };
   const key = parts[1];
-  if ((parts[2] === "play" || parts[2] === "board") && parts[3]) {
+  if (["play", "board", "listen"].includes(parts[2]) && parts[3]) {
     return { screen: parts[2], key, mode: parts[3] };
   }
   return { screen: "subject", key };
@@ -282,7 +284,7 @@ function hashOf(route) {
 
 // Η οθόνη «από πάνω»: κουίζ/κατάταξη -> μάθημα -> αρχική
 function parentOf(route) {
-  if (route.screen === "play" || route.screen === "board") {
+  if (["play", "board", "listen"].includes(route.screen)) {
     return { screen: "subject", key: route.key };
   }
   return { screen: "home" };
@@ -1279,6 +1281,36 @@ function App() {
   }
 
   // Κατάταξη
+  // Άκου το μάθημα
+  if (route.screen === "listen") {
+    const withAudio = subject.chapters.filter((c) => c.audio);
+    const at = withAudio.findIndex((c) => `c${c.id}` === route.mode);
+    if (at === -1) {
+      return page(
+        <>
+          <h1>Δεν υπάρχει μάθημα για ακρόαση σε αυτό το κεφάλαιο</h1>
+          <button className="primary" onClick={up}>
+            ← {subject.name}
+          </button>
+        </>
+      );
+    }
+    const following = withAudio[at + 1];
+    return page(
+      <LessonPage
+        key={route.mode}
+        url={`/lessons/${subject.id}/audio/${withAudio[at].id}.json`}
+        subjectName={subject.name}
+        chapter={withAudio[at]}
+        nextChapter={following}
+        volume={volume}
+        onBack={up}
+        onQuiz={() => go({ screen: "play", key: subject.key, mode: route.mode })}
+        onNext={() => go({ screen: "listen", key: subject.key, mode: `c${following.id}` })}
+      />
+    );
+  }
+
   if (route.screen === "board") {
     const s = subject;
     const m = route.mode;
@@ -1737,7 +1769,8 @@ function App() {
             {!u.unit && ui === 0 && <h2 className="unit-title">Κεφάλαια</h2>}
             <div className="chapters">
               {u.items.map((c) => (
-                <button key={c.id} className="chapter" onClick={() => play(`c${c.id}`)}>
+                <div key={c.id} className={c.audio ? "chapter-row" : undefined}>
+                <button className="chapter" onClick={() => play(`c${c.id}`)}>
                   <span className="chapter-num" aria-hidden="true">
                     {c.num}
                   </span>
@@ -1751,6 +1784,16 @@ function App() {
                     </small>
                   </span>
                 </button>
+                  {c.audio && (
+                    <button
+                      className="secondary listen-btn"
+                      onClick={() => go({ screen: "listen", key: s.key, mode: `c${c.id}` })}
+                      aria-label={`Άκου το μάθημα: ${c.title}`}
+                    >
+                      <Icon>🎧</Icon> Άκου
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           </section>
