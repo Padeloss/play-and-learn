@@ -57,6 +57,10 @@ const TIME_OPTIONS = {
 const BEST_KEY = "playandlearn-best-v3";
 const NAME_KEY = "playandlearn-name";
 const SOUND_KEY = "playandlearn-sound";
+// Μπανεράκι «Νέο» στην αρχική. Για νέο μήνυμα άλλαξε το id και το κείμενο· null = κανένα μπανεράκι.
+// Βγαίνει μόνο με το «ναι» του Padelis. Με άνοιγμα ή ✕ δεν ξαναβγαίνει σε αυτή τη συσκευή.
+const NEWS = { id: "2026-12-akou", icon: "🎧", text: "Νέο! Άκου το μάθημα σαν ιστορία" };
+const NEWS_KEY = "playandlearn-news";
 const TAB_KEY = "playandlearn-tab";
 const TIME_KEY = "playandlearn-time";
 // Όνομα για δοκιμές: παίζεις κανονικά, αλλά το σκορ ΔΕΝ μπαίνει στην κατάταξη
@@ -395,6 +399,13 @@ function App() {
   const [linkCopied, setLinkCopied] = useState(false);
   // Θέματα (koina) και εγκατάσταση στο κινητό (PWA)
   const [themePanel, setThemePanel] = useState(false);
+  // Ο καινούργιος χρήστης (χωρίς όνομα και χωρίς πρόοδο) δεν βλέπει το μπανεράκι
+  const [showNews, setShowNews] = useState(() => {
+    if (!NEWS || readStorage(NEWS_KEY, "") === NEWS.id) return false;
+    const known = readStorage(NAME_KEY, "") || Object.keys(readStorage(PROGRESS_KEY, {})).length > 0;
+    if (!known) writeStorage(NEWS_KEY, NEWS.id);
+    return Boolean(known);
+  });
   const [theme, setThemeState] = useState(() => (window.Koina ? window.Koina.theme.get() : "neon"));
   const [errorsOn, setErrorsOn] = useState(() => (window.Koina ? window.Koina.stats.on() : false));
   const [fxOn, setFxOn] = useState(() => (window.Koina ? window.Koina.theme.fxOn() : true));
@@ -617,6 +628,11 @@ function App() {
   function pickTheme(key) {
     if (!window.Koina) return;
     setThemeState(window.Koina.theme.set(key));
+  }
+
+  function closeNews() {
+    writeStorage(NEWS_KEY, NEWS.id);
+    setShowNews(false);
   }
 
   function toggleFx() {
@@ -1836,9 +1852,31 @@ function App() {
   // Αρχική
   const activeTab = Math.min(Math.max(0, Number(tab) || 0), groups.length - 1);
   const group = groups[activeTab];
+  // Το «Δες το» ανοίγει μάθημα της τάξης του παιδιού που έχει ακρόαση (πρώτα Ιστορία)
+  const heard = group.subjects.filter((s) => s.chapters.some((c) => c.audio));
+  const newsSubject = heard.find((s) => s.name === "Ιστορία") || heard[0];
   return page(
     <>
       <h1 className="sr-only">Play and Learn — κουίζ για μαθητές</h1>
+      {showNews && newsSubject && (
+        <div className="news-ban" role="region" aria-label="Νέο στην εφαρμογή">
+          <span className="news-text">
+            <Icon>{NEWS.icon}</Icon> {NEWS.text}
+          </span>
+          <button
+            className="news-go"
+            onClick={() => {
+              closeNews();
+              go({ screen: "subject", key: newsSubject.key });
+            }}
+          >
+            Δες το
+          </button>
+          <button className="news-x" aria-label="Κλείσιμο" onClick={closeNews}>
+            ✕
+          </button>
+        </div>
+      )}
       <div className="panel name-panel">
         <label htmlFor="player">Το όνομά σου (για την κατάταξη)</label>
         <input

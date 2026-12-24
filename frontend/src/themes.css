@@ -32,3 +32,35 @@
 .theme-panel .chip { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .theme-panel .chip[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 40%, transparent); font-weight: 800; }
 .theme-panel .chip i { background: var(--accent); }
+
+/* ---------- Αντίθεση σε όλα τα θέματα (έλεγχος 24/12/2026) ---------- */
+:root[data-theme="aura"] { --cyan: color-mix(in srgb, var(--accent) 84%, #000); --text-soft: color-mix(in srgb, var(--muted) 84%, #000); }
+:root[data-theme="winter"] { --cyan: #ff747c; --btn: linear-gradient(135deg, #ff8a91 0%, #ff6b74 55%, #f4565f 100%); }
+:root[data-theme="autumn"] { --btn: linear-gradient(135deg, #ff9a45 0%, #f2701a 55%, #dd6414 100%); }
+.review-btn { color: var(--accent-ink); }
+.timer > span { inset: 0 auto; left: 50%; transform: translateX(-50%); width: max-content; padding: 0 12px; border-radius: 999px; background: rgba(3, 10, 20, 0.72); text-shadow: none; }
+.choice.faded { opacity: 0.8; }
+.report-link { color: var(--text-soft); opacity: 1; }
+
+/* ---------- Κουμπιά που σβήνουν: κόκκινα από την αρχή, δύο πατήματα ---------- */
+.danger-btn {
+  min-height: 44px; padding: 8px 16px; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--panel)); border: 2px solid var(--red);
+}
+.danger-btn.armed { color: #fff; background: #b91c1c; border-color: #b91c1c; }
+.danger-btn:disabled { cursor: wait; }
+.danger-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* ---------- Μπανεράκι «Νέο»: χρώμα που δεν έχει τίποτα άλλο στην αρχική ---------- */
+:root { --news: #ffd84a; --news-ink: #2a1f00; }
+:root:is([data-theme="aura"], [data-theme="peach"]) { --news: #0f766e; --news-ink: #fff; }
+:root:is([data-theme="sea"], [data-theme="olive"]) { --news: #6d28d9; --news-ink: #fff; }
+:root[data-theme="winter"] { --news: #c4b5fd; --news-ink: #1e1040; }
+:root:is([data-theme="spring"], [data-theme="autumn"]) { --news: #93c5fd; --news-ink: #06203f; }
+:root[data-theme="summer"] { --news: #f0abfc; --news-ink: #3b0a45; }
+.news-ban { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 8px 6px 8px 14px; border-radius: 14px; background: var(--news); color: var(--news-ink); box-shadow: var(--card-shadow); }
+.news-text { flex: 1; min-width: 0; font-weight: 700; line-height: 1.3; }
+.news-ban button { min-height: 44px; font: inherit; font-weight: 800; color: inherit; cursor: pointer; border-radius: 10px; }
+.news-go { background: transparent; border: 2px solid currentColor; padding: 6px 14px; white-space: nowrap; }
+.news-x { background: none; border: 0; min-width: 44px; }
+.news-ban button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 // Κρυφή σελίδα διαχείρισης της κατάταξης: play-and-learn.vercel.app/#/admin
 // Χρειάζεται τον κωδικό ADMIN_KEY (ρυθμίσεις του project στο Vercel → Environment Variables).
@@ -24,16 +24,58 @@ function saveKey(k) {
   }
 }
 
+// Κουμπί για ό,τι σβήνει κάτι (κοινός κανόνας των εφαρμογών): κόκκινο από την αρχή, θέλει δύο
+// πατήματα, ξεχνιέται μετά από 5 δευτ. και αγνοεί το διπλό πάτημα κατά λάθος (0,6 δευτ.).
+function DangerButton({ label, armedLabel, busyLabel, onConfirm }) {
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const armedAt = useRef(0);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!armed || busy) return undefined;
+    const t = setTimeout(() => setArmed(false), 5000);
+    return () => clearTimeout(t);
+  }, [armed, busy]);
+
+  async function press() {
+    if (busy) return;
+    if (!armed) {
+      armedAt.current = Date.now();
+      setArmed(true);
+      return;
+    }
+    if (Date.now() - armedAt.current < 600) return;
+    setBusy(true);
+    await onConfirm();
+    if (alive.current) {
+      setBusy(false);
+      setArmed(false);
+    }
+  }
+
+  return (
+    <button className={`danger-btn${armed ? " armed" : ""}`} onClick={press} disabled={busy} aria-live="polite">
+      {busy ? busyLabel : armed ? armedLabel : label}
+    </button>
+  );
+}
+
 function AdminPage({ describeKey, onBack }) {
   const [code, setCode] = useState(readKey);
   const [scores, setScores] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState("");
-  const [confirmUrl, setConfirmUrl] = useState("");
   const [message, setMessage] = useState("");
   const [players, setPlayers] = useState([]);
-  const [confirmPlayer, setConfirmPlayer] = useState("");
   const [reports, setReports] = useState([]);
 
   async function load(k = code) {
@@ -72,7 +114,6 @@ function AdminPage({ describeKey, onBack }) {
       });
       if (!r.ok) throw new Error();
       setScores((list) => list.filter((x) => x.url !== s.url));
-      setConfirmUrl("");
       setMessage(`Σβήστηκε: «${s.name}» (${s.points} π.)`);
     } catch {
       setError("Δεν σβήστηκε. Δοκίμασε ξανά.");
@@ -105,7 +146,6 @@ function AdminPage({ describeKey, onBack }) {
       });
       if (!r.ok) throw new Error();
       setPlayers((list) => list.filter((x) => x.name !== p.name));
-      setConfirmPlayer("");
       setMessage(`Ξεκλείδωσε το όνομα «${p.name}».`);
     } catch {
       setError("Δεν ξεκλείδωσε. Δοκίμασε ξανά.");
@@ -186,20 +226,12 @@ function AdminPage({ describeKey, onBack }) {
                       })}
                     </small>
                   </div>
-                  {confirmUrl === s.url ? (
-                    <span className="admin-actions">
-                      <button className="primary danger" onClick={() => remove(s)}>
-                        Σίγουρα, σβήσ' το
-                      </button>
-                      <button className="secondary" onClick={() => setConfirmUrl("")}>
-                        Άκυρο
-                      </button>
-                    </span>
-                  ) : (
-                    <button className="secondary" onClick={() => setConfirmUrl(s.url)}>
-                      Σβήσε
-                    </button>
-                  )}
+                  <DangerButton
+                    label="Σβήσε"
+                    armedLabel="Πάτα ξανά για να σβηστεί"
+                    busyLabel="Σβήνεται…"
+                    onConfirm={() => remove(s)}
+                  />
                 </li>
               ))}
             </ul>
@@ -227,9 +259,12 @@ function AdminPage({ describeKey, onBack }) {
                       </small>
                     ))}
                   </div>
-                  <button className="secondary" onClick={() => dismissReport(r)}>
-                    Διαγραφή
-                  </button>
+                  <DangerButton
+                    label="Διαγραφή"
+                    armedLabel="Πάτα ξανά για να σβηστεί"
+                    busyLabel="Σβήνεται…"
+                    onConfirm={() => dismissReport(r)}
+                  />
                 </li>
               ))}
             </ul>
@@ -250,20 +285,12 @@ function AdminPage({ describeKey, onBack }) {
                       {p.devices} {p.devices === 1 ? "συσκευή" : "συσκευές"}
                     </small>
                   </div>
-                  {confirmPlayer === p.name ? (
-                    <span className="admin-actions">
-                      <button className="primary danger" onClick={() => unlock(p)}>
-                        Σίγουρα
-                      </button>
-                      <button className="secondary" onClick={() => setConfirmPlayer("")}>
-                        Άκυρο
-                      </button>
-                    </span>
-                  ) : (
-                    <button className="secondary" onClick={() => setConfirmPlayer(p.name)}>
-                      Ξεκλείδωσε
-                    </button>
-                  )}
+                  <DangerButton
+                    label="Ξεκλείδωσε"
+                    armedLabel="Πάτα ξανά για να ξεκλειδώσει"
+                    busyLabel="Ξεκλειδώνει…"
+                    onConfirm={() => unlock(p)}
+                  />
                 </li>
               ))}
             </ul>
