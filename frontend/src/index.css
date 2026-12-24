@@ -1042,3 +1042,19 @@ input:not([type]),
   border-color: var(--cyan, #4338ca);
   font-weight: 700;
 }
+.app-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 24px 0 8px;
+  font-size: 0.85rem;
+}
+.app-foot label,
+.app-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: inherit;
+}

@@ -5,9 +5,11 @@ import "./gamer.css";
 import "./themes.css";
 import App from "./components/App"; // ✅ Εδώ δεν πρέπει να υπάρχει "./components/components"
 
-// Κοινά θέματα/φόντα (repo «koina»). stats:false: καμία μέτρηση μέχρι να στηθεί κοινή υπηρεσία στο Cloudflare.
+// Κοινά θέματα/φόντα (repo «koina»). usage:false: καμία μέτρηση χρήσης και κανένας κωδικός συσκευής.
+// Στέλνονται μόνο ανώνυμα τεχνικά σφάλματα (και μόνο από το κανονικό site), σε μικρό Worker στο Cloudflare.
 if (window.Koina) {
-  window.Koina.init({ app: "Play and Learn", ver: "v2", ls: "playandlearn", themeKey: "playandlearn-theme", fxKey: "playandlearn-fx", defaultTheme: "neon", stats: false });
+  window.Koina.init({ app: "Play and Learn", ver: "v3", ls: "playandlearn", themeKey: "playandlearn-theme", fxKey: "playandlearn-fx", defaultTheme: "neon", 
+    stats: process.env.NODE_ENV === "production", usage: false, ping: "https://playandlearn-errors.pantelisxa.workers.dev/" });
 }
 
 const root = ReactDOM.createRoot(document.getElementById("root"));

@@ -396,6 +396,7 @@ function App() {
   // Θέματα (koina) και εγκατάσταση στο κινητό (PWA)
   const [themePanel, setThemePanel] = useState(false);
   const [theme, setThemeState] = useState(() => (window.Koina ? window.Koina.theme.get() : "neon"));
+  const [errorsOn, setErrorsOn] = useState(() => (window.Koina ? window.Koina.stats.on() : false));
   const [fxOn, setFxOn] = useState(() => (window.Koina ? window.Koina.theme.fxOn() : true));
   const [installEvt, setInstallEvt] = useState(null);
   const [installHelp, setInstallHelp] = useState(false);
@@ -2084,6 +2085,20 @@ function App() {
             </span>
           </button>
         ))}
+      </div>
+
+      <div className="muted app-foot">
+        {window.Koina && (
+          <label>
+            <input
+              type="checkbox"
+              checked={errorsOn}
+              onChange={() => setErrorsOn(window.Koina.stats.toggle())}
+            />{" "}
+            Ανώνυμη αναφορά σφαλμάτων
+          </label>
+        )}
+        <a href="/privacy.html">Απόρρητο / Privacy</a>
       </div>
     </>
   );
