@@ -57,6 +57,15 @@ const TIME_OPTIONS = {
 const BEST_KEY = "playandlearn-best-v3";
 const NAME_KEY = "playandlearn-name";
 const SOUND_KEY = "playandlearn-sound";
+// Σελίδα ανοιγμένη μέσα από Viber, Facebook, Instagram κ.λπ.: έχουν δικό τους browser με ξεχωριστή
+// μνήμη (τα αστεράκια χάνονται) και δεν επιτρέπουν εγκατάσταση.
+function insideOtherApp() {
+  const ua = navigator.userAgent || "";
+  if (/FBAN|FBAV|FB_IAB|Instagram|Viber|Messenger|TikTok|musical_ly|BytedanceWebview|Line\//i.test(ua)) return true;
+  if (/Android/i.test(ua)) return /; wv\)/.test(ua);
+  return /iPhone|iPad/.test(ua) && !/Safari\//.test(ua);
+}
+
 // Μπανεράκι «Νέο» στην αρχική. Για νέο μήνυμα άλλαξε το id και το κείμενο· null = κανένα μπανεράκι.
 // Βγαίνει μόνο με το «ναι» του Padelis. Με άνοιγμα ή ✕ δεν ξαναβγαίνει σε αυτή τη συσκευή.
 const NEWS = { id: "2026-12-akou", icon: "🎧", text: "Νέο! Άκου το μάθημα σαν ιστορία" };
@@ -414,6 +423,7 @@ function App() {
   const [isApp, setIsApp] = useState(
     () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
   );
+  const [inApp, setInApp] = useState(() => !isApp && insideOtherApp());
   // «Τα σκορ μου»: έρχονται από τον διακομιστή (ίδια σε κάθε συσκευή του παίκτη)
   const [myScores, setMyScores] = useState(null);
   const [myScoresLoading, setMyScoresLoading] = useState(false);
@@ -1855,10 +1865,38 @@ function App() {
   // Το «Δες το» ανοίγει μάθημα της τάξης του παιδιού που έχει ακρόαση (πρώτα Ιστορία)
   const heard = group.subjects.filter((s) => s.chapters.some((c) => c.audio));
   const newsSubject = heard.find((s) => s.name === "Ιστορία") || heard[0];
+  const themeNow = window.Koina && window.Koina.theme.list("el").find((t) => t.key === theme);
+  const themeName = themeNow ? `Θέμα: ${themeNow.name}` : "";
+  const onAndroid = /Android/i.test(navigator.userAgent);
   return page(
     <>
       <h1 className="sr-only">Play and Learn — κουίζ για μαθητές</h1>
-      {showNews && newsSubject && (
+      {inApp && (
+        <div className="panel inapp" role="region" aria-label="Άνοιγμα στον κανονικό browser">
+          <p>
+            <b>Άνοιξε το Play and Learn στο {onAndroid ? "Chrome" : "Safari"}.</b> Εδώ μέσα τα αστεράκια σου
+            μπορεί να χαθούν.
+            {!onAndroid && " Αντίγραψε τον σύνδεσμο και κάνε επικόλληση στο Safari."}
+          </p>
+          <div className="home-actions">
+            {onAndroid && (
+              <a
+                className="primary inapp-go"
+                href={`intent://${window.location.host}/#Intent;scheme=https;package=com.android.chrome;end`}
+              >
+                Άνοιξέ το στο Chrome
+              </a>
+            )}
+            <button className={onAndroid ? "secondary" : "primary"} onClick={copyLink}>
+              {linkCopied ? "✔ Αντιγράφηκε" : "Αντιγραφή συνδέσμου"}
+            </button>
+            <button className="secondary" onClick={() => setInApp(false)}>
+              Συνέχισε εδώ
+            </button>
+          </div>
+        </div>
+      )}
+      {showNews && newsSubject && !inApp && (
         <div className="news-ban" role="region" aria-label="Νέο στην εφαρμογή">
           <span className="news-text">
             <Icon>{NEWS.icon}</Icon> {NEWS.text}
@@ -1922,6 +1960,7 @@ function App() {
               </label>
               <input
                 id="pin"
+                spellCheck={false}
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={4}
@@ -1946,43 +1985,15 @@ function App() {
           όνομα ή παρατσούκλι — φαίνεται σε όλους.
         </small>
 
-        <div className="volume-row">
-          <label htmlFor="volume">🔊 Ένταση ήχου</label>
-          <input
-            id="volume"
-            type="range"
-            min="0"
-            max="1"
-            step="0.1"
-            value={volume}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setVolumeState(v);
-              if (v > 0 && !soundOn) setSoundOn(true);
-            }}
-            onPointerUp={() => playSound("correct", group.subjects[0] && group.subjects[0].sound, soundOn)}
-          />
-        </div>
-
         <div className="home-actions">
           <button className="primary" onClick={() => go({ screen: "scores" })}>
             🏆 Τα σκορ μου
           </button>
-          {!isApp && (
+          {!isApp && !insideOtherApp() && (
             <button className="primary" aria-expanded={installHelp} onClick={installApp}>
               <Icon>📲</Icon> Βάλ’ την στο κινητό σαν εφαρμογή
             </button>
           )}
-          <button
-            className="secondary"
-            aria-expanded={bookmarkHelp}
-            onClick={() => setBookmarkHelp(!bookmarkHelp)}
-          >
-            ⭐ Βάλε σελιδοδείκτη
-          </button>
-          <button className="secondary" aria-expanded={themePanel} onClick={() => setThemePanel(!themePanel)}>
-            <Icon>🎨</Icon> Θέμα
-          </button>
         </div>
         {installHelp && !isApp && (
           <div className="bookmark-help install-help">
@@ -2009,69 +2020,112 @@ function App() {
             </p>
           </div>
         )}
-        {themePanel && (
-          <div className="bookmark-help theme-panel">
-            <div className="themes" role="group" aria-label="Θέμα">
-              {window.Koina &&
-                window.Koina.theme.list("el").map((t) => (
-                  <button key={t.key} className="chip" aria-pressed={theme === t.key} onClick={() => pickTheme(t.key)}>
-                    <Icon>{t.icon}</Icon> {t.name}
-                  </button>
-                ))}
-            </div>
-            {window.Koina && window.Koina.theme.hasFx(theme) && (
-              <label>
-                <input type="checkbox" checked={fxOn} onChange={toggleFx} /> Κινούμενα εφέ (χιόνι, άνθη, φύλλα)
-              </label>
-            )}
+        {/* Οι ρυθμίσεις μένουν κλειστές και γράφουν τι ισχύει, για λιγότερα στην οθόνη του κινητού */}
+        <details className="settings-panel">
+          <summary>
+            <span className="set-title">
+              <Icon>⚙️</Icon> Ρυθμίσεις
+            </span>
+            <small className="muted">
+              Ήχος {soundOn ? `${Math.round(volume * 100)}%` : "κλειστός"} · Χρόνος:{" "}
+              {TIME_OPTIONS[timeMode].label.toLowerCase()}
+              {themeName && ` · ${themeName}`}
+            </small>
+          </summary>
+          <div className="volume-row">
+            <label htmlFor="volume">🔊 Ένταση ήχου</label>
+            <input
+              id="volume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.1"
+              value={volume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setVolumeState(v);
+                if (v > 0 && !soundOn) setSoundOn(true);
+              }}
+              onPointerUp={() => playSound("correct", group.subjects[0] && group.subjects[0].sound, soundOn)}
+            />
           </div>
-        )}
-        {bookmarkHelp && (
-          <div className="bookmark-help">
-            {/Android/i.test(navigator.userAgent) ? (
-              <p>📱 Στο κινητό (Chrome): πάτα τις <b>⋮</b> πάνω δεξιά και μετά το αστεράκι <b>☆</b>.</p>
-            ) : /iPhone|iPad/.test(navigator.userAgent) ? (
-              <p>
-                📱 Στο iPhone/iPad (Safari): πάτα <b>Κοινοποίηση</b> (το κουτάκι με το βελάκι) και μετά{" "}
-                <b>«Προσθήκη σελιδοδείκτη»</b>.
-              </p>
-            ) : (
-              <p>
-                💻 Στον υπολογιστή: πάτα <b>{/Mac/.test(navigator.platform) ? "⌘ + D" : "Ctrl + D"}</b> ή το
-                αστεράκι <b>☆</b> δίπλα στη διεύθυνση.
-              </p>
-            )}
-            <button className="secondary" onClick={copyLink}>
-              {linkCopied ? "✔ Αντιγράφηκε" : "📋 Αντιγραφή συνδέσμου"}
+
+          <fieldset className="time-choice">
+            <legend>Χρόνος ανά ερώτηση</legend>
+            <div className="segmented">
+              {Object.entries(TIME_OPTIONS).map(([k, opt]) => (
+                <label key={k} className={timeMode === k ? "on" : ""}>
+                  <input
+                    type="radio"
+                    name="time"
+                    value={k}
+                    checked={timeMode === k}
+                    onChange={() => setTimeMode(k)}
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
+            <small className="muted">
+              {timeMode === "normal"
+                ? `${SECONDS_PER_QUESTION}″ ανά ερώτηση (${SECONDS_PER_EXAM_QUESTION}″ στο διαγώνισμα).`
+                : timeMode === "extra"
+                ? `${SECONDS_PER_QUESTION * 2}″ ανά ερώτηση (${SECONDS_PER_EXAM_QUESTION * 2}″ στο διαγώνισμα).`
+                : "Χωρίς χρονόμετρο — παίρνεις όσο χρόνο χρειάζεσαι."}{" "}
+              Το μπόνους ταχύτητας είναι ίδιο για όλους.
+            </small>
+          </fieldset>
+
+          <div className="home-actions">
+            <button
+              className="secondary"
+              aria-expanded={bookmarkHelp}
+              onClick={() => setBookmarkHelp(!bookmarkHelp)}
+            >
+              ⭐ Βάλε σελιδοδείκτη
+            </button>
+            <button className="secondary" aria-expanded={themePanel} onClick={() => setThemePanel(!themePanel)}>
+              <Icon>🎨</Icon> Θέμα
             </button>
           </div>
-        )}
-
-        <fieldset className="time-choice">
-          <legend>Χρόνος ανά ερώτηση</legend>
-          <div className="segmented">
-            {Object.entries(TIME_OPTIONS).map(([k, opt]) => (
-              <label key={k} className={timeMode === k ? "on" : ""}>
-                <input
-                  type="radio"
-                  name="time"
-                  value={k}
-                  checked={timeMode === k}
-                  onChange={() => setTimeMode(k)}
-                />
-                {opt.label}
-              </label>
-            ))}
-          </div>
-          <small className="muted">
-            {timeMode === "normal"
-              ? `${SECONDS_PER_QUESTION}″ ανά ερώτηση (${SECONDS_PER_EXAM_QUESTION}″ στο διαγώνισμα).`
-              : timeMode === "extra"
-              ? `${SECONDS_PER_QUESTION * 2}″ ανά ερώτηση (${SECONDS_PER_EXAM_QUESTION * 2}″ στο διαγώνισμα).`
-              : "Χωρίς χρονόμετρο — παίρνεις όσο χρόνο χρειάζεσαι."}{" "}
-            Το μπόνους ταχύτητας είναι ίδιο για όλους.
-          </small>
-        </fieldset>
+          {themePanel && (
+            <div className="bookmark-help theme-panel">
+              <div className="themes" role="group" aria-label="Θέμα">
+                {window.Koina &&
+                  window.Koina.theme.list("el").map((t) => (
+                    <button key={t.key} className="chip" aria-pressed={theme === t.key} onClick={() => pickTheme(t.key)}>
+                      <Icon>{t.icon}</Icon> {t.name}
+                    </button>
+                  ))}
+              </div>
+              {window.Koina && window.Koina.theme.hasFx(theme) && (
+                <label>
+                  <input type="checkbox" checked={fxOn} onChange={toggleFx} /> Κινούμενα εφέ (χιόνι, άνθη, φύλλα)
+                </label>
+              )}
+            </div>
+          )}
+          {bookmarkHelp && (
+            <div className="bookmark-help">
+              {/Android/i.test(navigator.userAgent) ? (
+                <p>📱 Στο κινητό (Chrome): πάτα τις <b>⋮</b> πάνω δεξιά και μετά το αστεράκι <b>☆</b>.</p>
+              ) : /iPhone|iPad/.test(navigator.userAgent) ? (
+                <p>
+                  📱 Στο iPhone/iPad (Safari): πάτα <b>Κοινοποίηση</b> (το κουτάκι με το βελάκι) και μετά{" "}
+                  <b>«Προσθήκη σελιδοδείκτη»</b>.
+                </p>
+              ) : (
+                <p>
+                  💻 Στον υπολογιστή: πάτα <b>{/Mac/.test(navigator.platform) ? "⌘ + D" : "Ctrl + D"}</b> ή το
+                  αστεράκι <b>☆</b> δίπλα στη διεύθυνση.
+                </p>
+              )}
+              <button className="secondary" onClick={copyLink}>
+                {linkCopied ? "✔ Αντιγράφηκε" : "📋 Αντιγραφή συνδέσμου"}
+              </button>
+            </div>
+          )}
+        </details>
       </div>
 
       <h2 className="section-title">Διάλεξε τάξη</h2>

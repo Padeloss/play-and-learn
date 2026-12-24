@@ -43,6 +43,7 @@ function ReportButton({ subject, mode, question, correct, token }) {
       <label htmlFor="report-note">Τι νομίζεις ότι είναι λάθος σε αυτή την ερώτηση; (προαιρετικό)</label>
       <input
         id="report-note"
+        spellCheck={false}
         maxLength={200}
         value={note}
         onChange={(e) => setNote(e.target.value)}

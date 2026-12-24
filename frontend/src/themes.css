@@ -35,7 +35,9 @@
 
 /* ---------- Αντίθεση σε όλα τα θέματα (έλεγχος 24/12/2026) ---------- */
 :root[data-theme="aura"] { --cyan: color-mix(in srgb, var(--accent) 84%, #000); --text-soft: color-mix(in srgb, var(--muted) 84%, #000); }
-:root[data-theme="winter"] { --cyan: #ff747c; --btn: linear-gradient(135deg, #ff8a91 0%, #ff6b74 55%, #f4565f 100%); }
+/* Χειμώνας: πράσινα κύρια κουμπιά, ώστε το κόκκινο να σημαίνει μόνο διαγραφή ή λάθος */
+:root[data-theme="winter"] { --cyan: #ff747c; --accent-ink: #03180c; --btn: linear-gradient(135deg, #6ee7a0 0%, #3dd68c 55%, #2bb673 100%); }
+:root[data-theme="winter"] :is(.primary:not(.danger), .review-btn, .tab.active, .segmented label.on) { box-shadow: 0 0 16px rgba(61, 214, 140, 0.4); }
 :root[data-theme="autumn"] { --btn: linear-gradient(135deg, #ff9a45 0%, #f2701a 55%, #dd6414 100%); }
 .review-btn { color: var(--accent-ink); }
 .timer > span { inset: 0 auto; left: 50%; transform: translateX(-50%); width: max-content; padding: 0 12px; border-radius: 999px; background: rgba(3, 10, 20, 0.72); text-shadow: none; }
@@ -64,3 +66,17 @@
 .news-go { background: transparent; border: 2px solid currentColor; padding: 6px 14px; white-space: nowrap; }
 .news-x { background: none; border: 0; min-width: 44px; }
 .news-ban button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+
+/* ---------- Ρυθμίσεις: κλειστή γραμμή που γράφει τι ισχύει ---------- */
+.settings-panel { margin-top: 14px; border-top: 1px solid var(--line); }
+.settings-panel summary { cursor: pointer; min-height: 48px; padding: 10px 24px 6px 0; display: grid; gap: 2px; list-style: none; position: relative; }
+.settings-panel summary::-webkit-details-marker { display: none; }
+.settings-panel summary::after { content: "▾"; position: absolute; right: 4px; top: 10px; color: var(--cyan); font-size: 1.2rem; }
+.settings-panel[open] summary::after { content: "▴"; }
+.set-title { font-weight: 700; }
+.settings-panel summary:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- Άνοιγμα μέσα από Viber/Facebook ---------- */
+.inapp { margin-bottom: 14px; border: 2px solid var(--yellow); }
+.inapp p { margin: 0; line-height: 1.45; }
+.inapp-go { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }

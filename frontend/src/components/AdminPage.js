@@ -203,6 +203,7 @@ function AdminPage({ describeKey, onBack }) {
           </label>
           <input
             id="admin-filter"
+            spellCheck={false}
             className="select"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
