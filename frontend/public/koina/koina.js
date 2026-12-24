@@ -6,7 +6,7 @@
 // Μετά:   Koina.theme.set("sea") · Koina.stats.toggle() · Koina.feedback.compose({...}) · Koina.sig()
 (function (root) {
   "use strict";
-  const KOINA_VER = "2";
+  const KOINA_VER = "5";
 
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -25,6 +25,7 @@
     ping: "api/ping",      // πού πάει η ανώνυμη μέτρηση
     contact: "api/contact",
     errors: true,          // στέλνει σφάλματα (χωρίς κωδικό συσκευής)
+    usage: true,           // false = μόνο σφάλματα, καμία μέτρηση χρήσης και κανένας κωδικός συσκευής
     stats: true,           // false = καμία μέτρηση και κανένα σφάλμα δεν στέλνεται (π.χ. εφαρμογή χωρίς κοινό server, όπως το Play and Learn στο Vercel)
   };
 
@@ -91,7 +92,7 @@
   function statsPing() {
     const o = statsGet(), valid = /^[a-f0-9]{32}$/.test(o.id || "");
     const app = standalone(), mark = statsDay() + cfg.ver + (app ? "a" : "w");
-    if (!cfg.stats || pinging || (o.off ? !valid : o.day === mark)) return;
+    if (!cfg.stats || !cfg.usage || pinging || (o.off ? !valid : o.day === mark)) return;
     if (!valid) {
       o.id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
       if (!statsSet(o)) return; // χωρίς αποθήκευση θα μετρούσε κάθε φορά ως νέα συσκευή
@@ -114,16 +115,39 @@
 
   const ERR_SENT = new Set();
   const ERR_SKIP = /Failed to fetch|NetworkError|Load failed|network|ResizeObserver|^Script error|AbortError|The operation was aborted|QuotaExceeded/i;
+  // Καθάρισμα του μηνύματος λάθους: μένει μόνο το τεχνικό μέρος. Σβήνονται σύνδεσμοι, email, κωδικοί, ΟΛΟΙ οι αριθμοί (ποσά, τηλέφωνα),
+  // κείμενο μέσα σε εισαγωγικά που δεν είναι όνομα μεταβλητής, και κάθε ελληνικό κείμενο. Η θέση « @αρχείο:γραμμή:στήλη» μένει.
+  function cleanErr(s) {
+    s = String(s || "");
+    const loc = (s.match(/ @[\w.-]{1,60}:\d{1,7}:\d{1,7}$/) || [""])[0];
+    let m = s.slice(0, s.length - loc.length);
+    if (/JSON/i.test(m)) m = (/^\(promise\)/.test(m) ? "(promise) " : "") + "JSON parse error"; // ο browser βάζει μέσα κομμάτι από τα δεδομένα
+    m = m.replace(/https?:\/\/\S+/gi, "<url>")
+      .replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "<email>")
+      .replace(/#(?!\d{1,3};)\S+/g, "#")
+      .replace(/(^|[\s(:])(evaluating )?(["'`])(.*?)\3(?=$|[\s).,:;])/g, (all, pre, ev, q, t) => (ev || /^[a-z_$][\w$.]{0,40}$/.test(t) ? all : pre + "<text>"))
+      .replace(/[A-Za-z0-9_-]{24,}/g, "<id>")
+      .replace(/[^\x00-\x7f]+(?:\s+[^\x00-\x7f]+)*/g, "…")
+      .replace(/\d+(?:[.,:/-]\d+)*/g, (d, at, all) => (/React error #$/.test(all.slice(0, at)) ? d : "#"))
+      .replace(/[\u0000-\u001f\s]+/g, " ")
+      .trim().slice(0, 160);
+    return m ? m + loc : "";
+  }
+  // Για υποσχέσεις (promise): η θέση βγαίνει από την πρώτη γραμμή του stack που είναι δική μας.
+  function errAt(r) {
+    for (const m of String((r && r.stack) || "").matchAll(/(https?:\/\/[^\s)]+?):(\d+):(\d+)/g)) { try { if (new URL(m[1]).host === location.host) return [m[1], +m[2], +m[3]]; } catch (e) {} }
+    return [];
+  }
   function errReport(msg, file, line, col) {
     try {
       msg = String(msg || "").slice(0, 300);
       if (!cfg.stats || !cfg.errors || !msg || ERR_SKIP.test(msg) || statsGet().off || ERR_SENT.size >= 5) return;
       if (file && !/^https?:/.test(file)) return; // επεκτάσεις browser κ.λπ.
-      if (file) { try { const u = new URL(file); if (u.host !== location.host) return; file = u.pathname.split("/").pop(); } catch (e) { return; } }
-      const text = msg + (file ? " @" + file + ":" + (line || 0) + ":" + (col || 0) : "");
-      if (ERR_SENT.has(text)) return;
+      if (file) { try { const u = new URL(file); if (u.host !== location.host) return; file = u.pathname.split("/").pop() || "index"; } catch (e) { return; } }
+      const text = cleanErr(msg + (file ? " @" + file + ":" + (line || 0) + ":" + (col || 0) : ""));
+      if (!text || ERR_SENT.has(text)) return;
       ERR_SENT.add(text);
-      post(cfg.ping, { v: cfg.ver, err: text.slice(0, 400) }).catch(() => {});
+      post(cfg.ping, { v: cfg.ver, err: text }).catch(() => {});
     } catch (e) {}
   }
 
@@ -180,7 +204,7 @@
     if (!started) {
       started = true;
       root.addEventListener("error", (e) => { if (e && e.message) errReport(e.message, e.filename, e.lineno, e.colno); });
-      root.addEventListener("unhandledrejection", (e) => { const r = e && e.reason; if (r && r.code) return; errReport("(promise) " + (r && r.message ? r.message : String(r))); });
+      root.addEventListener("unhandledrejection", (e) => { const r = e && e.reason; if (r && (r.code || r.name === "AbortError" || r.name === "NotAllowedError")) return; errReport("(promise) " + (r && r.message ? r.message : String(r)), ...errAt(r)); });
     }
     statsPing();
     return api;

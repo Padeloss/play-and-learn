@@ -1,10 +1,10 @@
 // Service worker του Play and Learn: η εφαρμογή ανοίγει και χωρίς ίντερνετ.
 // Πρώτα δοκιμάζει το δίκτυο (για να έρχονται πάντα οι νέες ερωτήσεις) και, αν δεν υπάρχει
 // σύνδεση, δίνει ό,τι έχει κρατήσει από την τελευταία φορά. Η κατάταξη (/api) δεν κρατιέται.
-const CACHE = "playandlearn-v2";
+const CACHE = "playandlearn-v3";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.json", "/icon-192.png", "/koina/koina.css", "/koina/koina.js"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/manifest.json", "/privacy.html", "/icon-192.png", "/koina/koina.css", "/koina/koina.js"])));
   self.skipWaiting();
 });
 
