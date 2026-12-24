@@ -1,7 +1,7 @@
 {
-  "koina": "5",
+  "koina": "6",
   "files": {
-    "frontend/public/koina/koina.js": "1f90c83b1c73ff7c",
+    "frontend/public/koina/koina.js": "0c14c247f186dd4d",
     "frontend/public/koina/koina.css": "bb677483b0df51da"
   }
 }

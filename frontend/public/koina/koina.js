@@ -6,7 +6,7 @@
 // Μετά:   Koina.theme.set("sea") · Koina.stats.toggle() · Koina.feedback.compose({...}) · Koina.sig()
 (function (root) {
   "use strict";
-  const KOINA_VER = "5";
+  const KOINA_VER = "6";
 
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -26,6 +26,7 @@
     contact: "api/contact",
     errors: true,          // στέλνει σφάλματα (χωρίς κωδικό συσκευής)
     usage: true,           // false = μόνο σφάλματα, καμία μέτρηση χρήσης και κανένας κωδικός συσκευής
+    counts: false,         // true = ανώνυμα αθροίσματα χωρίς κωδικό συσκευής (Koina.count), για εφαρμογές με παιδιά (Play and Learn)
     stats: true,           // false = καμία μέτρηση και κανένα σφάλμα δεν στέλνεται (π.χ. εφαρμογή χωρίς κοινό server, όπως το Play and Learn στο Vercel)
   };
 
@@ -112,6 +113,19 @@
     toggle() { const o = statsGet(); statsSet(o.off ? { id: o.id } : { id: o.id, off: true }); statsPing(); return !statsGet().off; },
     ping: statsPing,
   };
+
+  // Αθροίσματα ΧΩΡΙΣ κωδικό συσκευής: στέλνεται μόνο «κάποιος άνοιξε» ή «κάποιος έπαιξε το μάθημα <hash>». Δεν μπορεί να φανεί ποιος, ούτε αν είναι ο ίδιος.
+  // Στη συσκευή κρατιέται μόνο η τελευταία μέρα που μετρήθηκε (για να μη μετρά δύο φορές την ίδια μέρα). Ο ίδιος διακόπτης τα κλείνει.
+  const COUNT_RE = /^[a-z]{2,10}(:[a-f0-9]{8})?$/;
+  function count(what) {
+    try { if (!cfg.stats || !cfg.counts || statsGet().off || !COUNT_RE.test(what)) return false; post(cfg.ping, { v: cfg.ver, c: what }).catch(() => {}); return true; } catch (e) { return false; }
+  }
+  function countOpen() {
+    if (!cfg.stats || !cfg.counts || statsGet().off) return;
+    const last = store.get(k("count-day")), day = statsDay(); if (last === day) return;
+    if (!store.set(k("count-day"), day)) return; // χωρίς αποθήκευση θα μετρούσε σε κάθε άνοιγμα
+    count("open"); count(last ? "back" : "new"); if (standalone()) count("app");
+  }
 
   const ERR_SENT = new Set();
   const ERR_SKIP = /Failed to fetch|NetworkError|Load failed|network|ResizeObserver|^Script error|AbortError|The operation was aborted|QuotaExceeded/i;
@@ -206,10 +220,10 @@
       root.addEventListener("error", (e) => { if (e && e.message) errReport(e.message, e.filename, e.lineno, e.colno); });
       root.addEventListener("unhandledrejection", (e) => { const r = e && e.reason; if (r && (r.code || r.name === "AbortError" || r.name === "NotAllowedError")) return; errReport("(promise) " + (r && r.message ? r.message : String(r)), ...errAt(r)); });
     }
-    statsPing();
+    statsPing(); countOpen();
     return api;
   }
 
-  const api = { version: KOINA_VER, init, theme, stats, feedback, errReport, standalone, config: () => Object.assign({}, cfg) };
+  const api = { version: KOINA_VER, init, theme, stats, feedback, errReport, count, standalone, config: () => Object.assign({}, cfg) };
   root.Koina = api;
 })(typeof window !== "undefined" ? window : this);

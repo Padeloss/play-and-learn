@@ -850,6 +850,16 @@ function App() {
 
   const questions = quizReady ? quiz.questions : [];
 
+  // Ανώνυμα αθροίσματα: πόσες φορές παίχτηκε, τελείωσε ή ακούστηκε ένα μάθημα. Ποτέ ποιος, ποτέ σκορ.
+  const countSubject = (what, key) => window.Koina && window.Koina.count(`${what}:${key}`);
+  useEffect(() => {
+    if (quizReady) countSubject("play", quiz.key);
+  }, [quizReady, quiz, playKey]);
+  const listening = route.screen === "listen" && subject ? `${subject.key}/${route.mode}` : "";
+  useEffect(() => {
+    if (listening) countSubject("listen", listening.split("/")[0]);
+  }, [listening]);
+
   // Νέα ερώτηση ή έξοδος από το κουίζ: σταματά η φωνή
   useEffect(() => {
     readOnce.current = false;
@@ -977,6 +987,7 @@ function App() {
       writeStorage(PROGRESS_KEY, updatedProgress);
     }
     setFinished(true);
+    countSubject("done", subject.key);
     playSound("finish", subject.sound, soundOn);
     window.scrollTo(0, 0);
 
@@ -2095,7 +2106,7 @@ function App() {
               checked={errorsOn}
               onChange={() => setErrorsOn(window.Koina.stats.toggle())}
             />{" "}
-            Ανώνυμη αναφορά σφαλμάτων
+            Ανώνυμα στατιστικά και σφάλματα
           </label>
         )}
         <a href="/privacy.html">Απόρρητο / Privacy</a>
