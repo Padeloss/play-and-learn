@@ -64,7 +64,7 @@
   --accent:#FF7EB6; --accent-ink:#2A0516; --soft:rgba(255,126,182,.14); --hero:#12261C; --hero-ink:#F4FFF6;
   --warn:#FFC36B; --warn-soft:color-mix(in srgb,#FFC36B 15%,transparent); --ok:#6FE39A; --ok-soft:color-mix(in srgb,#6FE39A 15%,transparent);
   --c1:#FF7EB6; --c2:#7BE495; --c3:#FFD86B; --c4:#C9A8FF; --c5:#7BE495; --c6:#FF7EB6;
-  --btn:linear-gradient(135deg,#FF8FC0 0%,#F0609F 55%,#C73C7B 100%); --hero-bg:linear-gradient(135deg,#8E2E5B 0%,#2E5A33 55%,#1F7A4D 100%); --meter:linear-gradient(90deg,#FF7EB6,#FFD86B,#7BE495); --glow:0 0 0 1px rgba(255,216,107,.25), 0 10px 40px rgba(255,126,182,.18);
+  --btn:linear-gradient(135deg,#FF8FC0 0%,#F0609F 55%,#DB5A96 100%); --hero-bg:linear-gradient(135deg,#8E2E5B 0%,#2E5A33 55%,#1F7A4D 100%); --meter:linear-gradient(90deg,#FF7EB6,#FFD86B,#7BE495); --glow:0 0 0 1px rgba(255,216,107,.25), 0 10px 40px rgba(255,126,182,.18);
   --solid:#12261C; --grid:rgba(190,240,200,.03); --font-x:"Space Grotesk", var(--font); color-scheme:dark;
 }
 :root[data-theme="spring"] body::before{content:""; position:fixed; top:0; left:0; right:0; height:8px; z-index:3; pointer-events:none;
