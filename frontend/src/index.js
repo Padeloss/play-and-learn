@@ -8,7 +8,7 @@ import App from "./components/App"; // ✅ Εδώ δεν πρέπει να υπ�
 // Κοινά θέματα/φόντα (repo «koina»). usage:false: κανένας κωδικός συσκευής. counts:true: μόνο αθροίσματα ανά μέρα.
 // Στέλνονται μόνο ανώνυμα σφάλματα και «πόσες φορές», ποτέ ποιος (και μόνο από το κανονικό site), σε μικρό Worker στο Cloudflare.
 if (window.Koina) {
-  window.Koina.init({ app: "Play and Learn", ver: "v9", ls: "playandlearn", themeKey: "playandlearn-theme", fxKey: "playandlearn-fx", defaultTheme: "neon", 
+  window.Koina.init({ app: "Play and Learn", ver: "v10", ls: "playandlearn", themeKey: "playandlearn-theme", fxKey: "playandlearn-fx", defaultTheme: "neon", 
     stats: process.env.NODE_ENV === "production", usage: false, counts: true, ping: "https://playandlearn-errors.pantelisxa.workers.dev/" });
 }
 
