@@ -86,6 +86,8 @@ const TEXT_SIZES = [
   { percent: 136, label: "Πολύ μεγάλα γράμματα" },
 ];
 const PINS_KEY = "playandlearn-pins"; // οι κωδικοί των ονομάτων που έχει αυτή η συσκευή
+const DAILY_KEY = "playandlearn-daily"; // «Καθημερινή πρόκληση»: { last, streak, max, correct, total }, μόνο στη συσκευή
+const DAILY_QUESTIONS = 5;
 const PICKS_KEY = "playandlearn-picks"; // επιλεγμένα κεφάλαια ανά μάθημα (για το διαγώνισμα)
 
 // Ίδιο όνομα με άλλη γραφή (κεφαλαία, τόνοι, τελικό σ) = ίδιο όνομα (όπως και στον server)
@@ -136,6 +138,37 @@ function prepareQuestions(raw) {
     }));
     return { question: q.question, choices: shuffle(choices), sos: Boolean(q.sos), why: q.why || "" };
   });
+}
+
+// ---------- Καθημερινή πρόκληση ----------
+
+// Η μέρα στην ώρα της συσκευής, π.χ. "2027-01-02" (shift = -1: χθες)
+function dayOf(shift = 0, from) {
+  const d = from ? new Date(`${from}T12:00:00`) : new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + shift);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Σταθεροί «τυχαίοι» αριθμοί: ίδια μέρα και τάξη = ίδιες ερωτήσεις σε όλα τα παιδιά, χωρίς server
+function seededRandom(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Το σερί που ισχύει σήμερα: μετρά μόνο αν έπαιξε σήμερα ή χθες
+function streakNow(daily) {
+  return daily && (daily.last === dayOf() || daily.last === dayOf(-1)) ? daily.streak : 0;
+}
+
+function daysText(n) {
+  return n === 1 ? "1 μέρα" : `${n} μέρες`;
 }
 
 function readStorage(key, fallback) {
@@ -206,6 +239,7 @@ function modeLabel(subject, mode) {
     return `${sel.base === "exam" ? subject.examTitle : "Επανάληψη"} · Κεφ. ${list}${sel.sos ? " · μόνο SOS" : ""}`;
   }
   if (mode === "exam") return subject.examTitle;
+  if (mode === "day") return `${DAILY_QUESTIONS} ερωτήσεις της ημέρας`;
   if (mode === "mistakes") return "Τα λάθη μου";
   if (mode === "all") return "Επανάληψη όλης της ύλης";
   if (LEVELS[mode]) return LEVELS[mode].label;
@@ -282,6 +316,9 @@ function parseHash(hash) {
   if (parts[0] === "scores") return { screen: "scores" };
   if (parts[0] !== "m" || !parts[1]) return { screen: "home" };
   const key = parts[1];
+  if (key.startsWith("daily-")) {
+    return parts[2] === "play" ? { screen: "play", key, mode: "day" } : { screen: "home" };
+  }
   if (["play", "board", "listen"].includes(parts[2]) && parts[3]) {
     return { screen: parts[2], key, mode: parts[3] };
   }
@@ -298,6 +335,7 @@ function hashOf(route) {
 
 // Η οθόνη «από πάνω»: κουίζ/κατάταξη -> μάθημα -> αρχική
 function parentOf(route) {
+  if (String(route.key || "").startsWith("daily-")) return { screen: "home" };
   if (["play", "board", "listen"].includes(route.screen)) {
     return { screen: "subject", key: route.key };
   }
@@ -394,6 +432,7 @@ function App() {
     return TIME_OPTIONS[t] ? t : "normal";
   });
   const [best, setBest] = useState(() => readStorage(BEST_KEY, {}));
+  const [daily, setDaily] = useState(() => readStorage(DAILY_KEY, null));
   const [progress, setProgress] = useState(() => readStorage(PROGRESS_KEY, {}));
   const [mistakeBank, setMistakeBank] = useState(() => readStorage(MISTAKES_KEY, {}));
   const [volume, setVolumeState] = useState(() => readStorage(VOLUME_KEY, 0.8));
@@ -475,6 +514,7 @@ function App() {
     (key) => {
       if (!groups || !key) return null;
       for (const g of groups) {
+        if (g.daily.key === key) return g.daily;
         const s = g.subjects.find((x) => x.key === key);
         if (s) return s;
       }
@@ -502,8 +542,19 @@ function App() {
     fetchJson("/lessons/index.json")
       .then((data) => {
         // κάθε μάθημα «ξέρει» αν η τάξη του έχει διαγώνισμα, και ποιο θέμα ήχων έχει
-        const withFlags = data.map((g) => ({
+        const withFlags = data.map((g, gi) => ({
           ...g,
+          daily: {
+            key: `daily-${gi}`,
+            name: "Καθημερινή πρόκληση",
+            grade: g.title,
+            sound: g.sound || "kids",
+            reviewMode: "day",
+            daily: true,
+            chapters: [],
+            levels: [],
+            pool: g.subjects,
+          },
           subjects: g.subjects.map((s) => ({
             ...s,
             examTitle: g.examTitle,
@@ -777,6 +828,25 @@ function App() {
   // ---------- Κουίζ ----------
 
   async function loadQuestions(subj, m) {
+    if (subj.daily) {
+      // μία ερώτηση από κάθε μάθημα· αν τα μαθήματα είναι λιγότερα, ξανά από την αρχή
+      const rnd = seededRandom(`${dayOf()}|${subj.grade}`);
+      const pool = subj.pool
+        .map((s) => ({ s, n: rnd(), chapters: s.chapters.filter((c) => !/^Έξτρα/.test(c.unit || "")) }))
+        .filter((x) => x.chapters.length > 0)
+        .sort((a, b) => a.n - b.n);
+      const spots = Array.from({ length: DAILY_QUESTIONS }, (_, i) => {
+        const { s, chapters } = pool[i % pool.length];
+        return { s, c: chapters[Math.floor(rnd() * chapters.length)], n: rnd() };
+      });
+      return Promise.all(
+        spots.map(async ({ s, c, n }) => {
+          const list = await fetchJson(`/lessons/${s.id}/chapters/${c.id}.json`);
+          const [q] = prepareQuestions([list[Math.floor(n * list.length)]]);
+          return { ...q, from: { key: s.key, name: s.name } };
+        })
+      );
+    }
     if (m === "mistakes") {
       const bank = mistakeBank[subj.key] || [];
       if (bank.length === 0) throw new Error("empty");
@@ -838,7 +908,7 @@ function App() {
     loadQuestions(subj, m)
       .then((qs) => {
         if (cancelled) return;
-        setQuiz({ key, mode: m, questions: qs });
+        setQuiz({ key, mode: m, questions: qs, day: dayOf() });
         setCurrent(0);
         setCorrectCount(0);
         setPoints(0);
@@ -879,7 +949,7 @@ function App() {
   // Ανώνυμα αθροίσματα: πόσες φορές παίχτηκε, τελείωσε ή ακούστηκε ένα μάθημα. Ποτέ ποιος, ποτέ σκορ.
   const countSubject = (what, key) => window.Koina && window.Koina.count(`${what}:${key}`);
   useEffect(() => {
-    if (quizReady) countSubject("play", quiz.key);
+    if (quizReady && quiz.mode !== "day") countSubject("play", quiz.key);
   }, [quizReady, quiz, playKey]);
   const listening = route.screen === "listen" && subject ? `${subject.key}/${route.mode}` : "";
   useEffect(() => {
@@ -937,8 +1007,9 @@ function App() {
       ]);
       // «Τα λάθη μου»: το λάθος μπαίνει στη λίστα, η σωστή απάντηση το βγάζει
       if (subject) {
+        const bankKey = q.from ? q.from.key : subject.key; // στην πρόκληση, στο μάθημα της ερώτησης
         setMistakeBank((bank) => {
-          const list = (bank[subject.key] || []).filter((x) => x.question !== q.question);
+          const list = (bank[bankKey] || []).filter((x) => x.question !== q.question);
           if (!isCorrect) {
             list.unshift({
               question: q.question,
@@ -946,13 +1017,13 @@ function App() {
               why: q.why || "",
             });
           }
-          return { ...bank, [subject.key]: list.slice(0, MAX_MISTAKES) };
+          return { ...bank, [bankKey]: list.slice(0, MAX_MISTAKES) };
         });
       }
-      let streakNow = 0;
+      let run = 0;
       if (isCorrect) {
-        streakNow = 1;
-        for (let i = history.length - 1; i >= 0 && history[i].ok; i--) streakNow++;
+        run = 1;
+        for (let i = history.length - 1; i >= 0 && history[i].ok; i--) run++;
       }
       if (isCorrect) {
         const elapsed = (Date.now() - questionStart.current) / 1000;
@@ -961,7 +1032,7 @@ function App() {
         setCorrectCount((c) => c + 1);
         setPoints((p) => p + gain);
         setLastGain(gain);
-        const milestone = streakNow === 3 || (streakNow >= 5 && streakNow % 5 === 0);
+        const milestone = run === 3 || (run >= 5 && run % 5 === 0);
         playSound(milestone ? "streak" : "correct", subject && subject.sound, soundOn);
       } else {
         setLastGain(0);
@@ -999,7 +1070,34 @@ function App() {
     finishQuiz();
   }
 
+  function finishDaily() {
+    // Το σερί μετρά μία φορά τη μέρα. Δεν στέλνεται τίποτα στον server.
+    if (!daily || daily.last !== quiz.day) {
+      const streak = daily && daily.last === dayOf(-1, quiz.day) ? daily.streak + 1 : 1;
+      const updated = {
+        last: quiz.day,
+        streak,
+        max: Math.max(streak, (daily && daily.max) || 0),
+        correct: correctCount,
+        total: questions.length,
+      };
+      setDaily(updated);
+      writeStorage(DAILY_KEY, updated);
+    }
+    setFinished(true);
+    setBoard(null);
+    setBoardError("");
+    setNewPin("");
+    setMyRank(0);
+    playSound("finish", subject.sound, soundOn);
+    window.scrollTo(0, 0);
+  }
+
   function finishQuiz() {
+    if (route.mode === "day") {
+      finishDaily();
+      return;
+    }
     const key = boardKey(subject, route.mode);
     if (best[key] === undefined || points > best[key]) {
       const updated = { ...best, [key]: points };
@@ -1435,7 +1533,8 @@ function App() {
         ? "Καλή προσπάθεια!"
         : "Συνέχισε την επανάληψη!";
     const mistakes = history.filter((h) => !h.ok);
-    const noBoard = Boolean(routeSel) || route.mode === "mistakes";
+    const isDaily = route.mode === "day";
+    const noBoard = Boolean(routeSel) || route.mode === "mistakes" || isDaily;
     const bankCount = (mistakeBank[subject.key] || []).length;
     const ch = chapterOf(subject, route.mode);
     const nextChapter = ch ? subject.chapters[subject.chapters.indexOf(ch) + 1] : null;
@@ -1468,12 +1567,17 @@ function App() {
               <b>{newPin}</b> — κράτα τον, για να παίζεις με το ίδιο όνομα και από άλλη συσκευή.
             </p>
           )}
+          {isDaily && (
+            <p className="rank">
+              <Icon>🔥</Icon> Σερί: {daysText(streakNow(daily))}. Έλα και αύριο!
+            </p>
+          )}
           {route.mode !== "mistakes" && percent >= 50 && (
             <p className="rank">
               <Stars percent={percent} />
             </p>
           )}
-          {noBoard && (
+          {noBoard && !isDaily && (
             <p className="muted">
               {route.mode === "mistakes"
                 ? "Η επανάληψη λαθών δεν μπαίνει στην κατάταξη. Όσα απάντησες σωστά βγήκαν από τη λίστα."
@@ -1483,10 +1587,10 @@ function App() {
           {!noBoard && !name.trim() && (
             <p className="muted">Γράψε όνομα στην αρχική για να μπαίνεις στην κατάταξη.</p>
           )}
-          {name.trim() === TEST_NAME && (
+          {name.trim() === TEST_NAME && !isDaily && (
             <p className="muted">Λειτουργία δοκιμής (όνομα {TEST_NAME}): το σκορ δεν μπήκε στην κατάταξη.</p>
           )}
-          {name.trim() && nameBlocked && (
+          {name.trim() && nameBlocked && !isDaily && (
             <p className="error" role="alert">
               Το σκορ δεν μπήκε στην κατάταξη, γιατί το όνομα δεν επιτρέπεται. Άλλαξέ το στην αρχική.
             </p>
@@ -1514,7 +1618,7 @@ function App() {
               </button>
             )}
             <button className="secondary" onClick={up}>
-              Πίσω στο μάθημα
+              {isDaily ? "Πίσω στην αρχική" : "Πίσω στο μάθημα"}
             </button>
           </div>
         </div>
@@ -1570,7 +1674,7 @@ function App() {
       <>
         <div className="quiz-info">
           <button className="link back-link" onClick={up}>
-            ← {subject.name}
+            ← {subject.daily ? "Αρχική" : subject.name}
           </button>
           <span className="nowrap">
             {current + 1}/{questions.length} · <b>{points} π.</b>
@@ -1582,7 +1686,8 @@ function App() {
           </span>
         </div>
         <p className="quiz-title">
-          <Icon>{iconOf(subject)}</Icon> {modeLabel(subject, route.mode)}
+          <Icon>{iconOf(q.from || subject)}</Icon>{" "}
+          {q.from ? `Πρόκληση της ημέρας · ${q.from.name}` : modeLabel(subject, route.mode)}
         </p>
         <div
           className="bar"
@@ -1674,8 +1779,8 @@ function App() {
 
         <ReportButton
           key={`report-${current}`}
-          subject={subject.name}
-          mode={modeLabel(subject, route.mode)}
+          subject={q.from ? q.from.name : subject.name}
+          mode={q.from ? `${subject.grade} · Πρόκληση` : modeLabel(subject, route.mode)}
           question={q.question}
           correct={correctText}
           token={deviceToken()}
@@ -1876,6 +1981,8 @@ function App() {
   // Το «Δες το» ανοίγει μάθημα της τάξης του παιδιού που έχει ακρόαση (πρώτα Ιστορία)
   const heard = group.subjects.filter((s) => s.chapters.some((c) => c.audio));
   const newsSubject = heard.find((s) => s.name === "Ιστορία") || heard[0];
+  const streak = streakNow(daily);
+  const dailyDone = Boolean(daily && daily.last === dayOf());
   const themeNow = window.Koina && window.Koina.theme.list("el").find((t) => t.key === theme);
   const themeName = themeNow ? `Θέμα: ${themeNow.name}` : "";
   const onAndroid = /Android/i.test(navigator.userAgent);
@@ -2152,6 +2259,31 @@ function App() {
           </button>
         ))}
       </div>
+
+      <button
+        className={`daily ${dailyDone ? "done" : ""}`}
+        onClick={() => go({ screen: "play", key: group.daily.key, mode: "day" })}
+      >
+        <span className="daily-icon" aria-hidden="true">
+          {dailyDone ? "✅" : "🎯"}
+        </span>
+        <span className="daily-text">
+          <b>Πρόκληση της ημέρας</b>
+          <small>
+            {dailyDone
+              ? `Την έκανες σήμερα: ${daily.correct}/${daily.total}. Έλα και αύριο!`
+              : streak > 0
+              ? `Παίξε σήμερα για να κρατήσεις το σερί σου`
+              : `${DAILY_QUESTIONS} ερωτήσεις από τα μαθήματα της τάξης σου`}
+          </small>
+        </span>
+        {streak > 0 && (
+          <span className="daily-streak">
+            <span aria-hidden="true">🔥 {streak}</span>
+            <span className="sr-only">Σερί {daysText(streak)}</span>
+          </span>
+        )}
+      </button>
 
       <p className="muted rules">
         {BASE_POINTS} πόντοι για σωστή απάντηση + έως {SPEED_POINTS} μπόνους ταχύτητας
